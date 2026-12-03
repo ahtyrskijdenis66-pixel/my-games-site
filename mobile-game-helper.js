@@ -265,20 +265,23 @@
     } catch (e) {}
   }
 
+  // Строго разделённые ID касаний: джойстик (левая половина) и камера (правая половина) никогда не пересекаются
+  let sharedJoyTouchId = null;
+  let sharedLookTouchId = null;
+
   function bindTouchLook() {
-    let lookTouchId = null;
     let lastX = 0, lastY = 0;
 
     window.addEventListener('touchstart', (e) => {
       if (!window.__AH_MOBILE_API__ || typeof window.__AH_MOBILE_API__.look !== 'function') return;
       for (const t of e.changedTouches) {
-        // Ignore touches on buttons, modals, inputs, or joystick
-        if (t.target && t.target.closest && t.target.closest('button, input, select, a, .ah-touch-pad, #ahMiniTools, #ahCoopModal, #ahCoopBtn, #ahRotBar')) {
+        if (t.identifier === sharedJoyTouchId) continue;
+        if (t.target && t.target.closest && t.target.closest('button, input, select, a, .ah-joy-base, .ah-touch-pad, #ahMiniTools, #ahCoopModal, #ahCoopBtn, #ahRotBar')) {
           continue;
         }
-        // Use right 60% of screen for smooth camera look
-        if (lookTouchId === null && t.clientX > window.innerWidth * 0.35) {
-          lookTouchId = t.identifier;
+        // Только правая половина экрана для поворота камеры
+        if (sharedLookTouchId === null && t.clientX >= window.innerWidth * 0.5) {
+          sharedLookTouchId = t.identifier;
           lastX = t.clientX;
           lastY = t.clientY;
         }
@@ -286,9 +289,9 @@
     }, { passive: true });
 
     window.addEventListener('touchmove', (e) => {
-      if (lookTouchId === null || !window.__AH_MOBILE_API__) return;
+      if (sharedLookTouchId === null || !window.__AH_MOBILE_API__) return;
       for (const t of e.changedTouches) {
-        if (t.identifier === lookTouchId) {
+        if (t.identifier === sharedLookTouchId && t.identifier !== sharedJoyTouchId) {
           const dx = t.clientX - lastX;
           const dy = t.clientY - lastY;
           lastX = t.clientX;
@@ -300,7 +303,7 @@
 
     const endLook = (e) => {
       for (const t of e.changedTouches) {
-        if (t.identifier === lookTouchId) lookTouchId = null;
+        if (t.identifier === sharedLookTouchId) sharedLookTouchId = null;
       }
     };
     window.addEventListener('touchend', endLook, { passive: true });
@@ -322,7 +325,6 @@
       dispatchKey(on ? 'keydown' : 'keyup', key2, code2);
     }
 
-    let joyTouchId = null;
     const maxR = 34;
 
     function updateStick(clientX, clientY) {
@@ -346,7 +348,7 @@
     }
 
     function resetStick() {
-      joyTouchId = null;
+      sharedJoyTouchId = null;
       knob.style.transform = 'translate(-50%, -50%)';
       setDir('w', 'KeyW', 'w', 'ArrowUp', 'ArrowUp', false);
       setDir('s', 'KeyS', 's', 'ArrowDown', 'ArrowDown', false);
@@ -356,22 +358,28 @@
 
     base.addEventListener('touchstart', (e) => {
       e.preventDefault();
-      if (joyTouchId === null && e.changedTouches[0]) {
-        joyTouchId = e.changedTouches[0].identifier;
-        updateStick(e.changedTouches[0].clientX, e.changedTouches[0].clientY);
+      e.stopPropagation();
+      for (const t of e.changedTouches) {
+        if (sharedJoyTouchId === null && t.identifier !== sharedLookTouchId) {
+          sharedJoyTouchId = t.identifier;
+          updateStick(t.clientX, t.clientY);
+          break;
+        }
       }
     }, { passive: false });
 
     base.addEventListener('touchmove', (e) => {
       e.preventDefault();
+      e.stopPropagation();
       for (const t of e.changedTouches) {
-        if (t.identifier === joyTouchId) updateStick(t.clientX, t.clientY);
+        if (t.identifier === sharedJoyTouchId) updateStick(t.clientX, t.clientY);
       }
     }, { passive: false });
 
     const onEnd = (e) => {
+      e.stopPropagation();
       for (const t of e.changedTouches) {
-        if (t.identifier === joyTouchId) resetStick();
+        if (t.identifier === sharedJoyTouchId) resetStick();
       }
     };
     base.addEventListener('touchend', onEnd, { passive: false });

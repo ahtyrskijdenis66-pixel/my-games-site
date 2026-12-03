@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Редактор персонажа — ARCADE HUB</title>
-  <link rel="stylesheet" href="style.css?v=110">
+  <link rel="stylesheet" href="style.css?v=111">
   <style>
     body { margin: 0; background: #0b0e14; color: #f1f5f9; font-family: "Segoe UI", system-ui, sans-serif; min-height: 100vh; }
     .skin-topbar {
@@ -152,10 +152,10 @@
 
   <script src="https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="supabase-config.js?v=110"></script>
+  <script src="supabase-config.js?v=111"></script>
   <script src="achievements-data.js"></script>
-  <script src="portal-core.js?v=110"></script>
-  <script src="avatar-builder.js?v=110"></script>
+  <script src="portal-core.js?v=111"></script>
+  <script src="avatar-builder.js?v=111"></script>
   <script>
     const cfg = AvatarBuilder.getSavedAvatar();
 
@@ -163,8 +163,8 @@
     const canvas = document.getElementById('skinCanvas');
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
-    camera.position.set(0, 1.62, 1.45);
-    const camLook = new THREE.Vector3(0, 1.58, 0);
+    camera.position.set(0, 1.72, 1.16);
+    const camLook = new THREE.Vector3(0, 1.68, 0);
     camera.lookAt(camLook);
 
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
@@ -204,8 +204,8 @@
       camMode = mode;
       const btn = document.getElementById('btnCamToggle');
       if (mode === 'face') {
-        targetCamPos.set(0, 1.64, 1.22);
-        targetLook.set(0, 1.60, 0);
+        targetCamPos.set(0, 1.72, 1.16);
+        targetLook.set(0, 1.68, 0);
         btn.textContent = '🧍 Показать в полный рост';
       } else {
         targetCamPos.set(0, 1.32, 3.45);
@@ -416,8 +416,16 @@
     document.getElementById('btnSave').onclick = () => {
       AvatarBuilder.saveAvatar(cfg);
       try {
+        const _prevCamPos = camera.position.clone();
+        const _prevRotY = charObj ? charObj.group.rotation.y : 0;
+        camera.position.set(0, 1.72, 1.12);
+        camera.lookAt(0, 1.68, 0);
+        if (charObj) charObj.group.rotation.y = 0.08;
         renderer.render(scene, camera);
         const snap = canvas.toDataURL('image/png');
+        camera.position.copy(_prevCamPos);
+        camera.lookAt(camLook);
+        if (charObj) charObj.group.rotation.y = _prevRotY;
         if (snap && snap.startsWith('data:image/png')) {
           localStorage.setItem('arcade_hub_skin_photo_v1', snap);
         }

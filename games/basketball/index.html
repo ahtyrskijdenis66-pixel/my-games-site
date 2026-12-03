@@ -5210,7 +5210,15 @@ if (typeof THREE === 'undefined') {
         x: (typeof player !== 'undefined' && player) ? (player.x || 0) : 0,
         y: (typeof player !== 'undefined' && player) ? Math.max(0, (player.y || 1.72) - 1.72) : 0,
         z: (typeof player !== 'undefined' && player) ? (player.z || 0) : 0,
-        rotY: (typeof player !== 'undefined' && player) ? (player.yaw || 0) : 0,
+        rotY: (() => {
+          try {
+            const d = new THREE.Vector3();
+            camera.getWorldDirection(d);
+            return Math.atan2(d.x, d.z);
+          } catch (e) {
+            return (typeof player !== 'undefined' && player) ? ((player.yaw || 0) + Math.PI) : 0;
+          }
+        })(),
         scoreText: fmt + ' 🏀',
         scoreNum: sc
       };
@@ -5297,9 +5305,9 @@ function goBackToPortal() {
   setInterval(checkAchs, 2000);
 })();
 </script>
-  <script src="../../mobile-game-helper.js?v=110"></script>
+  <script src="../../mobile-game-helper.js?v=111"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="../../supabase-config.js?v=110"></script>
-  <script src="../../multiplayer-coop.js?v=110"></script>
+  <script src="../../supabase-config.js?v=111"></script>
+  <script src="../../multiplayer-coop.js?v=111"></script>
 </body>
 </html>

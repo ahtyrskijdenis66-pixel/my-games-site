@@ -529,9 +529,9 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="supabase-config.js?v=110"></script>
+  <script src="supabase-config.js?v=111"></script>
   <script src="achievements-data.js"></script>
-  <script src="portal-core.js?v=110"></script>
+  <script src="portal-core.js?v=111"></script>
   <script src="games-data.js"></script>
   <script>
     let filterGame = 'all';
@@ -757,7 +757,7 @@
   </script>
 
   <script src="https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.min.js"></script>
-  <script src="avatar-builder.js?v=110"></script>
+  <script src="avatar-builder.js?v=111"></script>
   <script>
     (function initProfile3DAvatar() {
       const box = document.getElementById('prAvatar');
@@ -775,8 +775,8 @@
 
       const sc = new THREE.Scene();
       const cam = new THREE.PerspectiveCamera(34, 1, 0.1, 20);
-      cam.position.set(0, 1.62, 0.92);
-      cam.lookAt(0, 1.56, 0);
+      cam.position.set(0, 1.72, 0.96);
+      cam.lookAt(0, 1.68, 0);
 
       const ren = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true });
       ren.setSize(160, 160, false);

@@ -332,21 +332,21 @@
         while (diff < -Math.PI) diff += Math.PI * 2;
         mesh.rotation.y += diff * 0.25;
 
-        // Animate limbs on custom 3D skin when walking
+        // Animate limbs on custom 3D skin when walking (works smoothly in Basketball & Green Baron)
         const rig = mesh.userData && mesh.userData.__ahRig;
         if (rig && rig.legL && rig.legR) {
-          if (moveDist > 0.03) {
-            peer.walkPhase = (peer.walkPhase || 0) + 0.22;
-            const sw = Math.sin(peer.walkPhase) * 0.6;
+          if (moveDist > 0.004) {
+            peer.walkPhase = (peer.walkPhase || 0) + Math.min(0.32, 0.14 + moveDist * 1.4);
+            const sw = Math.sin(peer.walkPhase) * 0.65;
             rig.legL.rotation.x = sw;
             rig.legR.rotation.x = -sw;
-            if (rig.armL) rig.armL.rotation.x = -sw * 0.7;
-            if (rig.armR) rig.armR.rotation.x = sw * 0.7;
+            if (rig.armL) rig.armL.rotation.x = -sw * 0.75;
+            if (rig.armR) rig.armR.rotation.x = sw * 0.75;
           } else {
-            rig.legL.rotation.x *= 0.8;
-            rig.legR.rotation.x *= 0.8;
-            if (rig.armL) rig.armL.rotation.x *= 0.8;
-            if (rig.armR) rig.armR.rotation.x *= 0.8;
+            rig.legL.rotation.x *= 0.82;
+            rig.legR.rotation.x *= 0.82;
+            if (rig.armL) rig.armL.rotation.x *= 0.82;
+            if (rig.armR) rig.armR.rotation.x *= 0.82;
           }
         }
       }
