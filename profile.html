@@ -571,9 +571,9 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="supabase-config.js?v=113"></script>
+  <script src="supabase-config.js?v=114"></script>
   <script src="achievements-data.js"></script>
-  <script src="portal-core.js?v=113"></script>
+  <script src="portal-core.js?v=114"></script>
   <script src="games-data.js"></script>
   <script>
     let filterGame = 'all';
@@ -799,7 +799,7 @@
   </script>
 
   <script src="https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.min.js"></script>
-  <script src="avatar-builder.js?v=113"></script>
+  <script src="avatar-builder.js?v=114"></script>
   <script>
     (function initProfile3DAvatar() {
       const box = document.getElementById('prAvatar');
@@ -1106,12 +1106,9 @@
           if (users.length > 0 && me.uid && users.some(u => u.id === me.uid)) {
             msgEl.style.color = '#f59e0b';
             msgEl.textContent = 'Найден только ваш собственный аккаунт.';
-          } else if (res.total === 0) {
-            msgEl.style.color = '#f87171';
-            msgEl.textContent = 'В базе Supabase пока нет ни одного профиля (проверьте таблицу profiles и SQL-триггер).';
           } else {
             msgEl.style.color = 'var(--muted)';
-            msgEl.textContent = `Игроки с таким ником не найдены (всего в базе профилей: ${res.total ?? 0}).`;
+            msgEl.textContent = 'Игроки с таким ником не найдены.';
           }
           resEl.innerHTML = '';
           return;

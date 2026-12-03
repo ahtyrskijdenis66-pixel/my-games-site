@@ -4,10 +4,16 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>ARCADE HUB — Игровой портал</title>
-  <link rel="stylesheet" href="style.css?v=113">
+  <link rel="stylesheet" href="style.css?v=114">
 </head>
 <body>
   <div class="layout">
+  <div class="mob-topbar" id="mobTopbar">
+    <button type="button" class="mob-menu-btn" id="mobMenuBtn" aria-label="Меню">☰ Меню</button>
+    <div class="mob-brand"><span class="logo-mark" style="width:24px;height:24px;font-size:13px;">A</span> ARCADE<span>HUB</span></div>
+  </div>
+  <div class="mob-backdrop" id="mobBackdrop"></div>
+
 
     <aside class="sidebar">
       <a class="brand-row" href="index.html">
@@ -155,10 +161,10 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="supabase-config.js?v=113"></script>
-  <script src="portal-core.js?v=113"></script>
-  <script src="games-data.js?v=113"></script>
-  <script src="avatar-builder.js?v=113"></script>
+  <script src="supabase-config.js?v=114"></script>
+  <script src="portal-core.js?v=114"></script>
+  <script src="games-data.js?v=114"></script>
+  <script src="avatar-builder.js?v=114"></script>
   <script>
     const FAV_KEY = 'portal_favorites';
     const buttons = document.querySelectorAll('.filters button');
@@ -453,6 +459,32 @@
         run();
       }
       window.addEventListener('storage', run);
+    })();
+  </script>
+
+
+  <script>
+    (function initMobMenu() {
+      const btn = document.getElementById('mobMenuBtn');
+      const bg = document.getElementById('mobBackdrop');
+      const sb = document.querySelector('.sidebar');
+      if (!btn || !bg || !sb) return;
+
+      const close = () => {
+        sb.classList.remove('mob-open');
+        bg.classList.remove('show');
+      };
+      btn.addEventListener('click', () => {
+        const open = sb.classList.toggle('mob-open');
+        bg.classList.toggle('show', open);
+      });
+      bg.addEventListener('click', close);
+      // Close drawer when a category filter is clicked on mobile
+      sb.querySelectorAll('.filters button').forEach(b => {
+        b.addEventListener('click', () => {
+          if (window.innerWidth <= 860) close();
+        });
+      });
     })();
   </script>
 
