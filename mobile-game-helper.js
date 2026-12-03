@@ -318,11 +318,10 @@
     base.appendChild(knob);
 
     const active = { w: false, s: false, a: false, d: false };
-    function setDir(k, code1, key1, code2, key2, on) {
+    function setDir(k, code1, key1, on) {
       if (active[k] === on) return;
       active[k] = on;
       dispatchKey(on ? 'keydown' : 'keyup', key1, code1);
-      dispatchKey(on ? 'keydown' : 'keyup', key2, code2);
     }
 
     const maxR = 34;
@@ -341,19 +340,19 @@
       knob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
 
       const dead = 10;
-      setDir('w', 'KeyW', 'w', 'ArrowUp', 'ArrowUp', dy < -dead);
-      setDir('s', 'KeyS', 's', 'ArrowDown', 'ArrowDown', dy > dead);
-      setDir('a', 'KeyA', 'a', 'ArrowLeft', 'ArrowLeft', dx < -dead);
-      setDir('d', 'KeyD', 'd', 'ArrowRight', 'ArrowRight', dx > dead);
+      setDir('w', 'KeyW', 'w', dy < -dead);
+      setDir('s', 'KeyS', 's', dy > dead);
+      setDir('a', 'KeyA', 'a', dx < -dead);
+      setDir('d', 'KeyD', 'd', dx > dead);
     }
 
     function resetStick() {
       sharedJoyTouchId = null;
       knob.style.transform = 'translate(-50%, -50%)';
-      setDir('w', 'KeyW', 'w', 'ArrowUp', 'ArrowUp', false);
-      setDir('s', 'KeyS', 's', 'ArrowDown', 'ArrowDown', false);
-      setDir('a', 'KeyA', 'a', 'ArrowLeft', 'ArrowLeft', false);
-      setDir('d', 'KeyD', 'd', 'ArrowRight', 'ArrowRight', false);
+      setDir('w', 'KeyW', 'w', false);
+      setDir('s', 'KeyS', 's', false);
+      setDir('a', 'KeyA', 'a', false);
+      setDir('d', 'KeyD', 'd', false);
     }
 
     base.addEventListener('touchstart', (e) => {

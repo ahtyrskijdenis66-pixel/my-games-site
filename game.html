@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Игра — ARCADE HUB</title>
-  <link rel="stylesheet" href="style.css?v=111">
+  <link rel="stylesheet" href="style.css?v=113">
   <style>
     .gp-wrap { max-width: 1240px; margin: 0 auto; padding: 24px 24px 64px; }
     .gp-nav {
@@ -185,6 +185,13 @@
     .other-card img { width: 72px; height: 46px; border-radius: 6px; object-fit: cover; flex-shrink: 0; }
     .other-card .ot { font-size: 13.5px; font-weight: 700; }
     .other-card .og { font-size: 10.5px; color: var(--accent); text-transform: uppercase; letter-spacing: 0.7px; margin-top: 2px; }
+  
+    @media (max-width: 720px) {
+      .gp-wrap { padding: 12px 10px 40px !important; }
+      .panel { padding: 14px !important; margin-bottom: 12px !important; }
+      .hero-head h1 { font-size: 20px !important; }
+    }
+
   </style>
 </head>
 <body>
@@ -326,9 +333,9 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="supabase-config.js?v=111"></script>
-  <script src="portal-core.js?v=111"></script>
-  <script src="games-data.js?v=111"></script>
+  <script src="supabase-config.js?v=113"></script>
+  <script src="portal-core.js?v=113"></script>
+  <script src="games-data.js?v=113"></script>
   <script>
     const FAV_KEY = 'portal_favorites';
     const params = new URLSearchParams(window.location.search);

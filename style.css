@@ -740,130 +740,190 @@ body.compact-ui .card-body { padding: 12px 14px; }
 body.compact-ui .grid { gap: 14px; }
 body.compact-ui .st-card { padding: 10px 12px; }
 
-/* === PROPORTIONAL PC-TO-MOBILE SHRINK v110 (ALL ICONS, CARDS, UI) === */
-@media (max-width: 820px) {
+/* === CLEAN MOBILE UI v112 (2-COL CARDS, NO BLACK GAPS, SWIPEABLE CATEGORIES) === */
+@media (max-width: 860px) {
   html, body {
     overflow-x: hidden !important;
     touch-action: manipulation;
-    font-size: 12px !important;
   }
 
-  /* Сохраняем аккуратную ПК-структуру, просто уменьшаем пропорционально */
+  .layout {
+    flex-direction: column !important;
+  }
+
+  /* Компактная шапка и профиль */
   .sidebar {
     width: 100% !important;
-    position: static !important;
     height: auto !important;
-    padding: 8px 10px !important;
+    position: static !important;
     border-right: none !important;
-    border-bottom: 1px solid var(--border);
+    border-bottom: 1px solid var(--border) !important;
+    padding: 10px 12px !important;
+    overflow: visible !important;
   }
-  .layout, .app-shell, .main-wrap {
-    flex-direction: column !important;
-    display: flex !important;
+  .brand-row {
+    margin-bottom: 10px !important;
   }
-  .main, .content {
-    margin-left: 0 !important;
-    width: 100% !important;
-    padding: 8px 10px !important;
+  .prof-card {
+    padding: 10px 12px !important;
+    margin-bottom: 10px !important;
+  }
+  .prof-link {
+    padding: 0 0 6px !important;
+    margin-bottom: 8px !important;
+  }
+  .prof-av, #sideAvatar {
+    width: 38px !important;
+    height: 38px !important;
+    min-width: 38px !important;
+    border-radius: 9px !important;
+  }
+  .auth-btn {
+    padding: 8px 12px !important;
+    font-size: 13px !important;
   }
 
-  /* Все иконки игр и карточки каталога — компактные, 3 в ряд на широком/горизонтальном, 2 на узком */
-  .games-grid, .grid {
-    grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)) !important;
-    gap: 8px !important;
-  }
-  .game-card, .card {
-    border-radius: 10px !important;
-  }
-  .card-body {
-    padding: 7px 8px !important;
-  }
-  .game-card img, .card-thumb img, .card-img, .card img {
-    height: 82px !important;
-    max-height: 82px !important;
-    object-fit: cover !important;
-  }
-  .card-title, .game-card h3 {
-    font-size: 11.5px !important;
-    line-height: 1.2 !important;
-    margin-bottom: 3px !important;
-  }
-  .card-desc, .game-card p {
+  /* Категории в одну аккуратную прокручиваемую полоску вместо 4 рядов */
+  .side-label {
+    margin-bottom: 6px !important;
     font-size: 10px !important;
-    line-height: 1.25 !important;
+  }
+  .filters {
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+    gap: 6px !important;
+    padding-bottom: 4px !important;
+    scrollbar-width: none;
+  }
+  .filters::-webkit-scrollbar { display: none; }
+  .filters .spacer { display: none !important; }
+  .filters button {
+    flex-shrink: 0 !important;
+    white-space: nowrap !important;
+    padding: 6px 10px !important;
+    font-size: 12px !important;
+    gap: 5px !important;
+    border-radius: 8px !important;
+    background: var(--surface) !important;
+    border: 1px solid var(--border) !important;
+  }
+  .filters button.active {
+    background: rgba(245, 158, 11, 0.14) !important;
+    border-color: var(--accent) !important;
+  }
+
+  /* Контентная часть и баннер «Игра недели» */
+  .content {
+    padding: 12px 10px 28px !important;
+    width: 100% !important;
+  }
+  .hero-banner {
+    min-height: 148px !important;
+    margin-bottom: 14px !important;
+    border-radius: 12px !important;
+  }
+  .hero-content {
+    padding: 12px 14px !important;
+  }
+  .hero-badge {
+    font-size: 9.5px !important;
+    padding: 3px 7px !important;
+    margin-bottom: 6px !important;
+  }
+  .hero-content h1, .hero-title {
+    font-size: 19px !important;
+    margin-bottom: 4px !important;
+  }
+  .hero-content p, .hero-desc {
+    font-size: 11.5px !important;
+    line-height: 1.35 !important;
+    margin-bottom: 10px !important;
     display: -webkit-box;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
     overflow: hidden;
   }
-  .card-meta, .card-tags, .badge, .tag {
-    font-size: 9.5px !important;
-    padding: 2px 5px !important;
-  }
-
-  /* Все мелкие иконки, аватарки, достижения, логотипы */
-  .logo-mark, .brand-ico, .nav-icon, .side-icon {
-    width: 24px !important;
-    height: 24px !important;
-    font-size: 13px !important;
-  }
-  .pr-avatar, .avatar-box, #prAvatar, .hp-av {
-    width: 44px !important;
-    height: 44px !important;
-    min-width: 44px !important;
-    font-size: 16px !important;
-    border-radius: 9px !important;
-  }
-  .nav-av, #navAvatar {
-    width: 30px !important;
-    height: 30px !important;
-  }
-  .gs-card img {
-    width: 34px !important;
-    height: 34px !important;
-    border-radius: 7px !important;
-  }
-  .ach-icon, .ach-ico {
-    width: 28px !important;
-    height: 28px !important;
-    font-size: 14px !important;
-  }
-  .f-av {
-    width: 26px !important;
-    height: 26px !important;
-    font-size: 11px !important;
-  }
-
-  /* Кнопки, поля, заголовки, статистика */
-  h1 { font-size: 17px !important; }
-  h2 { font-size: 14px !important; }
-  h3 { font-size: 12.5px !important; }
-  button, .btn, .side-btn, .f-btn, .cat-btn {
-    min-height: 32px !important;
-    padding: 5px 9px !important;
+  .hero-btn {
+    padding: 8px 14px !important;
     font-size: 11.5px !important;
-    border-radius: 7px !important;
+    border-radius: 8px !important;
   }
-  input, select {
-    min-height: 34px !important;
-    padding: 6px 9px !important;
-    font-size: 13px !important;
+
+  /* Заголовок каталога */
+  .top-bar, .cat-head {
+    margin-bottom: 10px !important;
   }
-  .gp-wrap { padding: 10px 8px 36px !important; }
-  .gp-hero, .gp-grid, .hero-prof {
-    grid-template-columns: 1fr !important;
+
+  /* Сетка игр — СТРОГО 2 аккуратные карточки в ряд, без чёрных дыр! */
+  main, #grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
     gap: 10px !important;
   }
-  .friends-sec, .st-card, .gs-card, .ach-card, .modal-panel {
-    padding: 10px !important;
+
+  .card {
     border-radius: 10px !important;
   }
-  .f-row {
-    padding: 7px 9px !important;
+
+  /* Картинка заполняет ВЕСЬ .thumb без чёрного пустого места! */
+  .thumb {
+    width: 100% !important;
+    aspect-ratio: 16 / 10 !important;
+    height: auto !important;
   }
-  .modal-panel {
-    max-width: 94vw !important;
-    max-height: 90dvh !important;
-    overflow-y: auto !important;
+  .thumb img, .thumb video {
+    position: absolute !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    max-height: none !important;
+    object-fit: cover !important;
   }
+
+  .fav-btn {
+    top: 6px !important;
+    right: 6px !important;
+    width: 26px !important;
+    height: 26px !important;
+    border-radius: 6px !important;
+    padding: 0 !important;
+  }
+  .fav-btn svg {
+    width: 13px !important;
+    height: 13px !important;
+  }
+  .excl-badge {
+    top: 6px !important;
+    left: 6px !important;
+    padding: 2px 6px !important;
+    font-size: 8.5px !important;
+  }
+
+  .card-body {
+    padding: 8px 9px 10px !important;
+    gap: 4px !important;
+  }
+  .card-meta {
+    gap: 4px !important;
+  }
+  .tag {
+    font-size: 9px !important;
+    letter-spacing: 0.4px !important;
+  }
+  .card-rating, .rating {
+    font-size: 9.5px !important;
+  }
+  .card h2 {
+    font-size: 12.5px !important;
+    line-height: 1.2 !important;
+  }
+  .card p {
+    font-size: 10.5px !important;
+    line-height: 1.3 !important;
+    -webkit-line-clamp: 2 !important;
+  }
+
+  .popup { display: none !important; }
 }
