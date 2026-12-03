@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Монетный зуд</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      height: 100%;
+      overflow: hidden;
+      background: #05070d;
+      display: flex;
+      flex-direction: column;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+    }
+
+    /* Аккуратная верхняя панель выхода — ничего не перекрывает в игре */
+    .top-bar {
+      height: 44px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 14px;
+      background: #0d121d;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      z-index: 20;
+    }
+    .exit-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px;
+      border-radius: 7px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: #182032;
+      color: #f1f5f9;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .exit-btn:hover {
+      background: #232f48;
+      border-color: #f59e0b;
+      color: #fff;
+    }
+    .bar-title {
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 1.2px;
+      color: #ffd166;
+      text-transform: uppercase;
+    }
+
+    .stage {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      min-height: 0;
+    }
+
+    #loader {
+      position: absolute;
+      inset: 0;
+      z-index: 10;
+      background: radial-gradient(circle at 50% 40%, #1d2f52 0%, #0a0f1c 70%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      color: #e8eefc;
+      transition: opacity 0.4s ease;
+    }
+    #loader.hide { opacity: 0; pointer-events: none; }
+
+    .logo {
+      font-size: 72px;
+      filter: drop-shadow(0 0 30px rgba(255, 200, 60, 0.6));
+      animation: spin 2.5s ease-in-out infinite;
+    }
+    @keyframes spin {
+      0%, 100% { transform: scale(1) rotate(-5deg); }
+      50%      { transform: scale(1.15) rotate(5deg); }
+    }
+
+    .title {
+      font-size: 26px;
+      font-weight: 900;
+      color: #ffd166;
+      text-shadow: 0 0 24px rgba(255, 200, 60, 0.7);
+      letter-spacing: 2px;
+    }
+    .subtitle {
+      font-size: 11px;
+      opacity: 0.5;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      margin-top: -6px;
+    }
+    .txt {
+      font-size: 12px;
+      opacity: 0.55;
+      font-weight: 600;
+      margin-top: 10px;
+    }
+    .bar {
+      width: 220px;
+      height: 6px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      width: 30%;
+      border-radius: 6px;
+      background: linear-gradient(90deg, #3a7bff, #8a2eff, #ff4dd2);
+      animation: bar 1.4s ease-in-out infinite;
+    }
+    @keyframes bar {
+      0%   { margin-left: -30%; width: 30%; }
+      50%  { width: 60%; }
+      100% { margin-left: 100%; width: 30%; }
+    }
+
+    iframe {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: none;
+      opacity: 0;
+      transition: opacity 0.4s ease;
+    }
+    iframe.show { opacity: 1; }
+  
+  @media (max-width: 900px) { .top-bar { height: 34px !important; padding: 0 8px !important; } .exit-btn { padding: 3px 9px !important; font-size: 11px !important; } .bar-title { font-size: 11px !important; } }
+  </style>
+</head>
+<body>
+
+  <header class="top-bar">
+    <button class="exit-btn" onclick="goBackToPortal('clicker')">← Выйти на сайт</button>
+    <div class="bar-title">Монетный зуд</div>
+    <div style="width: 120px;"></div>
+  </header>
+
+  <div class="stage">
+    <div id="loader">
+      <div class="logo">💰</div>
+      <div class="title">МОНЕТНЫЙ ЗУД</div>
+      <div class="subtitle">кликай · богатей · чешись</div>
+      <div class="txt" id="txt">Загрузка игры...</div>
+      <div class="bar"><div class="bar-fill"></div></div>
+    </div>
+
+    <iframe id="game" src="game.html"></iframe>
+  </div>
+
+  <script>
+    function goBackToPortal(defaultCat) {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const ret = params.get('return');
+        if (ret) { window.location.href = decodeURIComponent(ret); return; }
+        const cat = params.get('cat') || defaultCat;
+        if (cat) { window.location.href = '../../index.html#' + encodeURIComponent(cat); return; }
+      } catch (e) {}
+      window.location.href = '../../index.html';
+    }
+
+    const MIN_TIME = 2500;
+    const start = Date.now();
+    const frame = document.getElementById('game');
+    const loader = document.getElementById('loader');
+    const txt = document.getElementById('txt');
+    let loaded = false;
+
+    frame.addEventListener('load', () => {
+      loaded = true;
+      const wait = Math.max(0, MIN_TIME - (Date.now() - start));
+      setTimeout(() => {
+        txt.textContent = 'Готово!';
+        frame.classList.add('show');
+        loader.classList.add('hide');
+        setTimeout(() => loader.remove(), 500);
+      }, wait);
+    });
+
+    setTimeout(() => {
+      if (!loaded) txt.textContent = 'Почти готово...';
+    }, 8000);
+  </script>
+  <script src="../../mobile-game-helper.js?v=109"></script>
+</body>
+</html>

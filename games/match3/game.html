@@ -1,0 +1,2665 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0a0f1c">
+<meta name="description" content="Монетный Зуд — кликай по золотой монете, покупай улучшения и скины, лови джекпоты и прокачивай империю!">
+<title>💰 Монетный Зуд</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;overflow:hidden;overscroll-behavior:none;touch-action:manipulation}
+  body{
+    font-family:'Segoe UI',system-ui,-apple-system,sans-serif;
+    background:radial-gradient(circle at 20% 10%, #1c1917 0%, #0c0f16 58%, #07090e 100%);
+    color:#e8eefc;user-select:none;-webkit-user-select:none;
+    -webkit-touch-callout:none;
+    position:fixed;inset:0;width:100%;height:100%;height:100dvh;
+  }
+  #bg{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+  .app{display:flex;height:100%;width:100%;position:relative;z-index:1;gap:0}
+
+  #ygBackBtn{
+    position:fixed;top:8px;left:8px;z-index:50;
+    background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.15);
+    color:#fff;width:36px;height:36px;border-radius:10px;
+    font-size:16px;cursor:pointer;display:none;
+    align-items:center;justify-content:center;
+  }
+  #ygBackBtn.visible{display:flex}
+
+  #loader{
+    position:fixed;inset:0;z-index:9999;
+    background:radial-gradient(circle at 50% 40%, #1f1b14 0%, #0b0e14 70%);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;
+    transition:opacity .4s ease;
+  }
+  #loader.hide{opacity:0;pointer-events:none}
+  #loader .logo{font-size:72px;filter:drop-shadow(0 0 30px rgba(255,200,60,.6));animation:loaderSpin 2.5s ease-in-out infinite}
+  @keyframes loaderSpin{0%,100%{transform:scale(1) rotate(-5deg)}50%{transform:scale(1.15) rotate(5deg)}}
+  #loader .title{font-size:26px;font-weight:900;color:#ffd166;text-shadow:0 0 24px rgba(255,200,60,.7);letter-spacing:2px}
+  #loader .subtitle{font-size:11px;opacity:.5;letter-spacing:3px;text-transform:uppercase;margin-top:-6px}
+  #loader .txt{font-size:12px;opacity:.55;font-weight:600;letter-spacing:.5px;margin-top:10px}
+  #loader .bar{width:220px;height:6px;border-radius:6px;background:rgba(255,255,255,.08);overflow:hidden}
+  #loader .bar-fill{height:100%;width:30%;border-radius:6px;background:linear-gradient(90deg,#3a7bff,#8a2eff,#ff4dd2);animation:loaderBar 1.4s ease-in-out infinite}
+  @keyframes loaderBar{0%{margin-left:-30%;width:30%}50%{width:60%}100%{margin-left:100%;width:30%}}
+
+  .coin-icon{
+    display:inline-block;width:1em;height:1em;border-radius:50%;
+    background: radial-gradient(circle at 32% 28%, #fff3b0 0%, #ffd83d 20%, #ffb300 45%, #c47c00 80%, #8a5700 100%);
+    box-shadow: inset 0 -0.1em 0.15em rgba(120,60,0,.5), inset 0 0.06em 0.12em rgba(255,255,240,.7), 0 0 0.35em rgba(255,200,60,.55);
+    vertical-align:middle;flex-shrink:0;
+  }
+  .coin-icon.lg{width:1.4em;height:1.4em}
+  .coin-icon.xl{width:44px;height:44px}
+
+  .center-area{flex:1;display:flex;flex-direction:column;min-width:0;position:relative;border-right:1px solid rgba(255,255,255,.06)}
+
+  .topbar{display:flex;gap:6px;padding:8px 12px;flex-wrap:wrap;align-items:center;justify-content:center}
+  .stat{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:5px 10px;backdrop-filter:blur(6px)}
+  .stat-ico{font-size:16px;filter:drop-shadow(0 0 6px rgba(120,180,255,.5))}
+  .stat-val{font-size:14px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
+  .stat-lbl{font-size:9px;opacity:.55;text-transform:uppercase;letter-spacing:.5px}
+
+  .mini-coin{width:20px;height:20px;border-radius:50%;background:var(--coin-bg,radial-gradient(circle at 32% 28%, #fff3b0 0%, #ffd83d 18%, #ffb300 42%, #c47c00 78%, #8a5700 100%));box-shadow:0 0 10px var(--coin-glow-color,rgba(255,200,60,.55)), inset 0 -3px 5px rgba(0,0,0,.35);flex-shrink:0;position:relative;display:flex;align-items:center;justify-content:center;font-size:12px;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+
+  #soundBtn{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);color:#e8eefc;width:36px;height:36px;border-radius:10px;font-size:16px;cursor:pointer;transition:.15s}
+  #soundBtn:active{background:rgba(255,255,255,.12)}
+
+  #langBtn{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);color:#e8eefc;height:36px;padding:0 10px;border-radius:10px;font-size:16px;cursor:pointer;transition:.15s;display:flex;align-items:center;gap:5px;font-family:inherit}
+  #langBtn:active{background:rgba(255,255,255,.12)}
+  #langBtn .lang-flag{font-size:16px;line-height:1}
+  #langBtn .lang-code{font-size:10px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;opacity:.75}
+  #langOverlay{position:fixed;inset:0;z-index:950;background:rgba(4,7,15,.85);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;padding:20px;animation:mgIn .2s ease}
+  #langOverlay[hidden]{display:none}
+  .lang-box{width:min(360px,100%);background:linear-gradient(145deg,#1a2440,#0d1428);border:2px solid rgba(120,170,255,.35);border-radius:18px;padding:18px;box-shadow:0 20px 80px rgba(0,0,0,.7)}
+  .lang-box h3{font-size:15px;margin-bottom:12px;text-align:center;color:#b892ff;letter-spacing:.5px}
+  .lang-list{display:flex;flex-direction:column;gap:6px}
+  .lang-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:11px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07);color:#e8eefc;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;transition:.15s;text-align:left;width:100%}
+  .lang-item:active{background:rgba(255,255,255,.1)}
+  .lang-item.active{border-color:rgba(120,170,255,.7);background:rgba(90,140,255,.14)}
+  .lang-item .lang-flag{font-size:22px}
+  .lang-item .lang-check{margin-left:auto;color:#5bff9d;font-weight:800}
+  .lang-close{width:100%;margin-top:10px;padding:9px;border-radius:11px;border:none;background:rgba(255,255,255,.06);color:#c3d0ea;font-family:inherit;font-size:12px;font-weight:700;cursor:pointer}
+  .lang-close:active{background:rgba(255,255,255,.12)}
+
+  .xpwrap{display:flex;align-items:center;gap:8px;padding:0 16px 8px;font-size:10px}
+  .game-title{font-weight:900;color:#ffd166;font-size:10px;letter-spacing:.5px;text-shadow:0 0 10px rgba(255,200,60,.6);white-space:nowrap}
+  .xptrack{flex:1;height:7px;border-radius:6px;overflow:hidden;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.06)}
+  .xpfill{height:100%;width:0%;border-radius:6px;background:linear-gradient(90deg,#3a7bff,#8a2eff,#ff4dd2);box-shadow:0 0 12px rgba(140,80,255,.6);transition:width .25s ease}
+  .xptext{opacity:.6;font-variant-numeric:tabular-nums;min-width:80px;text-align:right}
+  .xptext b{color:#b892ff}
+
+  .click-zone{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;gap:16px;padding:8px;touch-action:manipulation}
+
+  .click-btn{width:170px;height:170px;display:flex;align-items:center;justify-content:center;cursor:pointer;position:relative;transform-style:preserve-3d;outline:none;border:none;background:transparent;filter:drop-shadow(0 18px 22px rgba(0,0,0,.55));touch-action:manipulation}
+  .click-btn:active{transform:scale(.94)}
+  .click-btn.pop{animation:pop .13s ease}
+  @keyframes pop{0%{transform:scale(1)}45%{transform:scale(.9)}100%{transform:scale(1)}}
+
+  .coin3d{width:100%;height:100%;position:relative;transform-style:preserve-3d;animation:coinSpin 8s linear infinite}
+  .click-btn:hover .coin3d{animation-duration:2.5s}
+  @keyframes coinSpin{0%{transform:rotateY(0deg)}100%{transform:rotateY(360deg)}}
+
+  .coin-layer{position:absolute;inset:0;border-radius:50%;background:var(--coin-edge,linear-gradient(180deg,#f0c020 0%,#d4a017 15%,#a87d00 50%,#d4a017 85%,#6b5000 100%))}
+
+  .coin-face{position:absolute;inset:0;border-radius:50%;display:flex;align-items:center;justify-content:center;backface-visibility:hidden;font-size:72px;background:var(--coin-bg,radial-gradient(circle at 32% 28%, #fff3b0 0%, #ffd83d 18%, #ffb300 42%, #c47c00 78%, #8a5700 100%));box-shadow:inset 0 0 0 4px rgba(0,0,0,.18), inset 0 -12px 22px rgba(0,0,0,.4), inset 0 10px 20px rgba(255,255,255,.4), var(--coin-glow,0 0 40px rgba(255,200,60,.55));overflow:hidden}
+  .coin-face::before{content:'';position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 30% 30%, rgba(255,255,255,.35) 0%, transparent 60%)}
+  .coin-face > *{filter:drop-shadow(0 5px 10px rgba(0,0,0,.5));pointer-events:none;z-index:2;position:relative}
+  .coin-front{transform:translateZ(8px)}
+  .coin-back{transform:rotateY(180deg) translateZ(8px)}
+
+  .click-btn::after{content:'';position:absolute;inset:-14px;border-radius:50%;border:2px solid rgba(140,170,255,.2);animation:ring 3s ease-out infinite;transform:translateZ(-1px)}
+  @keyframes ring{0%{transform:scale(.9);opacity:.8}100%{transform:scale(1.25);opacity:0}}
+
+  .hint{font-size:12px;opacity:.5;text-align:center}
+  .hint b{color:#8ab4ff}
+
+  .side-panel{width:230px;flex-shrink:0;background:rgba(14,18,26,.85);backdrop-filter:blur(10px);border-right:1px solid rgba(255,255,255,.05);display:flex;flex-direction:column;overflow-y:auto;padding:10px;-webkit-overflow-scrolling:touch}
+  .side-panel::-webkit-scrollbar{width:6px}
+  .side-panel::-webkit-scrollbar-thumb{background:rgba(255,255,255,.13);border-radius:6px}
+
+  .panel-header{font-size:12px;font-weight:800;color:#b892ff;margin-bottom:8px;text-align:center;text-shadow:0 0 12px rgba(180,80,255,.4);letter-spacing:.5px}
+
+  .panel{width:360px;flex-shrink:0;display:flex;flex-direction:column;background:rgba(16,20,29,.94);border-left:1px solid rgba(255,255,255,.08);backdrop-filter:blur(16px)}
+  .tabs{display:flex;gap:2px;padding:8px 6px 0;flex-wrap:wrap}
+  .tab{flex:1;min-width:0;padding:8px 3px;font-size:10px;font-weight:600;background:transparent;border:none;color:#7e8ba6;cursor:pointer;border-radius:10px 10px 0 0;transition:.15s;font-family:inherit;border-bottom:2px solid transparent;white-space:nowrap}
+  .tab:active{color:#c3d0ea;background:rgba(255,255,255,.04)}
+  .tab.active{color:#fff;background:rgba(255,255,255,.07);border-bottom-color:#5b8cff}
+
+  .tab-content{flex:1;overflow-y:auto;padding:12px;-webkit-overflow-scrolling:touch}
+  .tab-content::-webkit-scrollbar{width:8px}
+  .tab-content::-webkit-scrollbar-thumb{background:rgba(255,255,255,.13);border-radius:8px}
+
+  .item{display:flex;align-items:center;gap:9px;padding:9px 11px;border-radius:12px;margin-bottom:7px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07);cursor:pointer;transition:.15s}
+  .item:active{background:rgba(255,255,255,.09)}
+  .item.locked{opacity:.4;cursor:not-allowed}
+  .item.owned{border-color:rgba(70,220,150,.45);background:rgba(70,220,150,.09)}
+  .item.equipped{border-color:rgba(120,170,255,.7);background:rgba(90,140,255,.14)}
+  .item.maxed{border-color:rgba(255,200,60,.55);background:linear-gradient(135deg,rgba(255,200,60,.14),rgba(255,140,40,.08));cursor:default}
+  .item-icon{font-size:22px;width:32px;text-align:center;flex-shrink:0}
+  .item-info{flex:1;min-width:0}
+  .item-name{font-size:12.5px;font-weight:600;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+  .lvl{font-size:9px;background:rgba(120,170,255,.22);color:#9dc0ff;padding:1px 6px;border-radius:20px;font-weight:700}
+  .lvl.max{background:rgba(255,200,60,.25);color:#ffd166}
+  .item-desc{font-size:10px;opacity:.55;margin-top:2px}
+  .item-cost{font-size:11.5px;font-weight:700;color:#ffd166;white-space:nowrap;text-align:right;flex-shrink:0;font-variant-numeric:tabular-nums;display:flex;align-items:center;gap:4px}
+  .item-cost.max{color:#ffb84d;text-shadow:0 0 12px rgba(255,180,60,.5)}
+
+  .skin-preview{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:22px;line-height:1;text-shadow:0 2px 6px rgba(0,0,0,.55);position:relative;flex-shrink:0;border:2px solid rgba(255,255,255,.15)}
+  .skin-preview::after{content:'';position:absolute;inset:15% 15% 55% 15%;border-radius:50%;background:radial-gradient(circle, rgba(255,255,255,.4) 0%, transparent 70%);pointer-events:none}
+  .skin-preview span{position:relative;z-index:2;filter:drop-shadow(0 2px 4px rgba(0,0,0,.6))}
+
+  .ach-box{text-align:center;padding:10px;border-radius:12px;margin-bottom:7px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07)}
+  .ach-box.done{background:rgba(255,200,60,.1);border-color:rgba(255,200,60,.45)}
+  .ach-box .ic{font-size:26px}
+  .ach-box h4{font-size:12.5px;margin:5px 0 3px}
+  .ach-box p{font-size:10px;opacity:.6}
+
+  .prestige-box{text-align:center;padding:6px 4px}
+  .prestige-box .big{font-size:56px;filter:drop-shadow(0 0 24px rgba(255,210,80,.6))}
+  .prestige-box h2{font-size:18px;margin:8px 0}
+  .prestige-box p{font-size:11.5px;opacity:.65;line-height:1.55;margin-bottom:8px}
+  .prestige-box b{color:#ffd166}
+  .prestige-box hr{border:none;border-top:1px solid rgba(255,255,255,.08);margin:12px 0}
+
+  .btn{width:100%;padding:11px;border-radius:11px;border:none;cursor:pointer;font-family:inherit;font-size:13px;font-weight:700;color:#fff;background:linear-gradient(135deg,#3a7bff,#8a2eff);transition:.15s;margin-top:6px;box-shadow:0 6px 20px rgba(90,80,255,.3);touch-action:manipulation}
+  .btn:active:not(:disabled){transform:scale(.97)}
+  .btn:disabled{opacity:.35;cursor:not-allowed;box-shadow:none}
+  .btn.danger{background:linear-gradient(135deg,#8a1f2f,#c0392b);box-shadow:0 6px 20px rgba(200,60,60,.25);font-size:11px;padding:8px}
+  .btn.gold{background:linear-gradient(135deg,#ffb300,#ff7b00);box-shadow:0 6px 20px rgba(255,140,0,.35);color:#2a1700}
+
+  .buff-card{padding:9px 10px;border-radius:11px;margin-bottom:7px;background:linear-gradient(145deg,rgba(255,255,255,.06),rgba(255,255,255,.02));border:1px solid rgba(255,255,255,.09)}
+  .buff-head{display:flex;align-items:center;gap:7px;margin-bottom:5px}
+  .buff-emoji{font-size:22px;filter:drop-shadow(0 0 10px rgba(255,200,60,.5));flex-shrink:0}
+  .buff-info{flex:1;min-width:0}
+  .buff-name{font-size:11.5px;font-weight:800}
+  .buff-desc{font-size:9.5px;opacity:.6;margin-top:1px;line-height:1.3}
+  .buff-dur{display:inline-block;font-size:9px;font-weight:700;padding:1px 6px;border-radius:20px;margin-top:3px;background:rgba(120,170,255,.18);color:#9dc0ff}
+  .buff-ads{display:inline-block;font-size:9px;font-weight:700;padding:1px 6px;border-radius:20px;margin-top:3px;margin-left:4px;background:rgba(255,180,60,.2);color:#ffd166}
+  .buff-card .btn{font-size:10px;padding:6px;margin-top:3px}
+
+  .buff-progress{height:4px;border-radius:4px;background:rgba(255,255,255,.1);margin-top:4px;overflow:hidden}
+  .buff-progress-fill{height:100%;background:linear-gradient(90deg,#ffd166,#ff7b00);transition:width .3s ease}
+
+  .active-buffs-list{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:7px;padding:5px;border-radius:8px;background:rgba(90,220,140,.06);border:1px solid rgba(90,220,140,.18)}
+  .active-buff-chip{display:flex;align-items:center;gap:4px;font-size:9.5px;font-weight:700;padding:2px 6px;border-radius:20px;background:rgba(90,220,140,.18);color:#b5ffd0;border:1px solid rgba(90,220,140,.35);font-variant-numeric:tabular-nums}
+
+  .game-card{padding:9px 10px;border-radius:11px;margin-bottom:7px;background:linear-gradient(145deg,rgba(255,255,255,.06),rgba(255,255,255,.02));border:1px solid rgba(255,255,255,.09);text-align:center}
+  .game-card .game-emoji{font-size:28px;margin-bottom:4px;display:flex;align-items:center;justify-content:center;height:36px}
+  .game-card .game-title{font-size:11.5px;font-weight:800;margin-bottom:3px}
+  .game-card .game-desc{font-size:9.5px;opacity:.6;margin-bottom:7px;line-height:1.3}
+  .game-card .btn{font-size:10.5px;padding:7px;margin-top:0}
+
+  .float{position:absolute;pointer-events:none;font-weight:800;font-size:20px;color:#ffd166;text-shadow:0 2px 12px rgba(255,180,0,.8);animation:floatUp .85s ease-out forwards;z-index:50}
+  @keyframes floatUp{0%{transform:translate(-50%,-50%) scale(.7);opacity:1}100%{transform:translate(-50%,-190%) scale(1.25);opacity:0}}
+
+  #toasts{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:999;display:flex;flex-direction:column;gap:6px;align-items:center;pointer-events:none;max-width:90vw}
+  .toast{background:linear-gradient(135deg,rgba(255,200,60,.95),rgba(255,150,40,.95));color:#1a1200;padding:9px 16px;border-radius:11px;font-size:12px;font-weight:700;box-shadow:0 8px 30px rgba(255,180,0,.4);animation:toastIn .35s ease, toastOut .4s ease 2.2s forwards;max-width:90vw;text-align:center}
+  .toast.good{background:linear-gradient(135deg,rgba(90,220,140,.95),rgba(30,180,90,.95));color:#042a12}
+  .toast.bad{background:linear-gradient(135deg,rgba(255,110,110,.95),rgba(200,30,30,.95));color:#2a0000}
+  @keyframes toastIn{from{transform:translateY(-24px);opacity:0}to{transform:translateY(0);opacity:1}}
+  @keyframes toastOut{to{transform:translateY(-24px);opacity:0}}
+
+  .mg-overlay{position:fixed;inset:0;z-index:500;background:rgba(4,7,15,.94);backdrop-filter:blur(10px);display:flex;flex-direction:column;animation:mgIn .25s ease;touch-action:none}
+  .mg-overlay[hidden]{display:none}
+  @keyframes mgIn{from{opacity:0}to{opacity:1}}
+  .mg-head{display:flex;gap:14px;padding:12px 16px;align-items:center;font-size:15px;font-weight:800;border-bottom:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.03);flex-wrap:wrap}
+  .mg-timer{color:#ffd166;text-shadow:0 0 16px rgba(255,200,60,.6);font-variant-numeric:tabular-nums}
+  .mg-timer.low{color:#ff5566;text-shadow:0 0 16px rgba(255,80,80,.7);animation:pulseRed .5s infinite alternate}
+  @keyframes pulseRed{from{opacity:1}to{opacity:.55}}
+  .mg-score{color:#8ab4ff;margin-left:auto;font-variant-numeric:tabular-nums}
+  .mg-score b{color:#ffd166}
+  .mg-title{font-size:13px;color:#b892ff;font-weight:700}
+  .mg-quit{background:rgba(255,255,255,.08);border:none;color:#fff;width:36px;height:36px;border-radius:10px;cursor:pointer;font-size:15px;font-family:inherit;transition:.15s}
+  .mg-quit:active{background:rgba(255,80,80,.35)}
+  .mg-play{flex:1;position:relative;overflow:hidden;cursor:crosshair;touch-action:none;background:radial-gradient(circle at 50% 50%, rgba(90,140,255,.08), transparent 65%),radial-gradient(circle at 15% 85%, rgba(180,80,255,.08), transparent 60%)}
+  .mg-start-hint{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:800;color:rgba(255,255,255,.7);text-align:center;padding:20px;pointer-events:none}
+
+  .mg-coin{position:absolute;display:flex;align-items:center;justify-content:center;cursor:pointer;user-select:none;animation:coinIn .22s cubic-bezier(.34,1.56,.64,1);border-radius:50%;background:radial-gradient(circle at 32% 28%, #fff3b0 0%, #ffd83d 18%, #ffb300 42%, #c47c00 78%, #8a5700 100%);box-shadow:inset 0 -8px 16px rgba(120,60,0,.5), inset 0 6px 14px rgba(255,255,240,.7), 0 0 20px rgba(255,200,60,.7);touch-action:manipulation}
+  .mg-coin::after{content:'';position:absolute;inset:20% 20% 55% 20%;border-radius:50%;background:radial-gradient(circle, rgba(255,255,255,.6) 0%, transparent 70%)}
+  .mg-coin:active{transform:scale(.82)}
+  .mg-coin.special{background:radial-gradient(circle at 32% 28%, #f0d0ff 0%, #d090ff 20%, #9020e0 55%, #401060 100%);box-shadow:inset 0 -8px 16px rgba(60,0,90,.6), inset 0 6px 14px rgba(255,240,255,.7), 0 0 30px rgba(180,80,255,.9);animation:coinIn .22s cubic-bezier(.34,1.56,.64,1), wiggle .6s ease-in-out infinite}
+  .mg-coin.special::before{content:'★';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:0.7em;color:#fff;text-shadow:0 0 8px #ff90ff;z-index:2}
+  @keyframes coinIn{from{transform:scale(0) rotate(-120deg);opacity:0}to{transform:scale(1) rotate(0);opacity:1}}
+  @keyframes wiggle{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg)}}
+
+  .mg-hit{position:absolute;pointer-events:none;font-weight:900;font-size:22px;color:#ffd166;text-shadow:0 2px 14px rgba(255,180,0,.9);animation:mgHit .7s ease-out forwards;transform:translate(-50%,-50%)}
+  @keyframes mgHit{0%{opacity:1;transform:translate(-50%,-50%) scale(.6)}100%{opacity:0;transform:translate(-50%,-160%) scale(1.3)}}
+
+  .mg-target{position:absolute;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:48px;cursor:pointer;background:radial-gradient(circle at 35% 30%, #fff, #6cff8c 35%, #17b84a);border:4px solid #0a6e2c;box-shadow:0 0 40px rgba(60,255,120,.75), inset 0 -8px 18px rgba(0,90,30,.4);animation:popTarget .18s cubic-bezier(.34,1.56,.64,1);user-select:none;touch-action:manipulation}
+  @keyframes popTarget{from{transform:scale(0)}to{transform:scale(1)}}
+  .mg-target:active{transform:scale(.9)}
+
+  .boss-wrap{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:20px}
+  .boss-emoji{font-size:150px;cursor:pointer;user-select:none;filter:drop-shadow(0 0 40px rgba(255,60,60,.8));transition:transform .06s;animation:bossFloat 2s ease-in-out infinite;touch-action:manipulation}
+  @keyframes bossFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+  .boss-emoji:active{transform:scale(.92)}
+  .boss-hp-bar{width:min(500px,90%);height:24px;border-radius:14px;overflow:hidden;background:rgba(255,255,255,.08);border:2px solid rgba(255,80,80,.35);box-shadow:0 0 20px rgba(255,60,60,.25) inset}
+  .boss-hp-fill{height:100%;width:100%;background:linear-gradient(90deg,#ff3a3a,#ff7a2a,#ffb300);box-shadow:0 0 20px rgba(255,120,40,.7);transition:width .12s ease}
+  .boss-hp-text{font-size:14px;font-weight:800;color:#ffb0b0;font-variant-numeric:tabular-nums;text-shadow:0 0 12px rgba(255,80,80,.5)}
+
+  .fast-wrap{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;padding:20px}
+  .fast-target{width:170px;height:170px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;user-select:none;background:radial-gradient(circle at 35% 30%, #fff, #ffd83d 30%, #ff7b00 70%, #8a3a00 100%);border:6px solid rgba(120,60,0,.6);box-shadow:0 0 60px rgba(255,200,60,.75), inset 0 -14px 30px rgba(120,60,0,.5);font-size:80px;transition:transform .04s;touch-action:manipulation}
+  .fast-target:active{transform:scale(.9)}
+  .fast-hint{font-size:14px;color:#fff;opacity:.7;font-weight:700}
+
+  .ad-overlay{position:fixed;inset:0;z-index:900;background:rgba(4,7,15,.96);display:flex;align-items:center;justify-content:center;animation:mgIn .25s ease;padding:20px}
+  .ad-overlay[hidden]{display:none}
+  .ad-box{width:min(480px,100%);background:linear-gradient(145deg,#1a2440,#0d1428);border:2px solid rgba(120,170,255,.35);border-radius:18px;padding:24px;text-align:center;box-shadow:0 20px 80px rgba(0,0,0,.7)}
+  .ad-box .ad-label{display:inline-block;padding:4px 12px;border-radius:20px;font-size:10px;font-weight:800;letter-spacing:1px;background:rgba(255,200,60,.18);color:#ffd166;border:1px solid rgba(255,200,60,.4);margin-bottom:12px}
+  .ad-box .ad-title{font-size:20px;font-weight:900;margin-bottom:8px}
+  .ad-box .ad-emoji{font-size:68px;margin:14px 0;animation:bossFloat 1.5s ease-in-out infinite}
+  .ad-box .ad-desc{font-size:12.5px;opacity:.75;margin-bottom:18px;line-height:1.5}
+  .ad-box .ad-progress-info{display:inline-block;padding:4px 12px;border-radius:20px;font-size:10.5px;font-weight:800;background:rgba(255,140,60,.2);color:#ff8a3a;border:1px solid rgba(255,140,60,.4);margin-bottom:10px}
+
+  .lvl-up-toast{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:1000;pointer-events:none;font-size:36px;font-weight:900;color:#ffd166;text-shadow:0 0 40px rgba(255,200,60,.9),0 0 80px rgba(255,140,0,.6);animation:lvlPop 1.6s ease-out forwards;text-align:center;padding:0 16px}
+  @keyframes lvlPop{0%{opacity:0;transform:translate(-50%,-50%) scale(.3)}25%{opacity:1;transform:translate(-50%,-50%) scale(1.15)}40%{transform:translate(-50%,-50%) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-50%) scale(1.2) translateY(-40px)}}
+
+  @media (max-width:1100px){
+    .side-panel{width:210px;padding:8px}
+    .panel{width:340px}
+  }
+  @media (max-width:900px){
+    .app{flex-direction:column;overflow:hidden}
+    .center-area{order:1;flex:1;min-height:0;border-right:none;border-bottom:1px solid rgba(255,255,255,.06)}
+    .side-panel{width:100%;order:2;flex-direction:row;overflow-x:auto;overflow-y:hidden;max-height:180px;border-right:none;border-top:1px solid rgba(255,255,255,.06);padding:8px}
+    .side-panel > div{flex:1;min-width:200px;padding-right:8px}
+    .panel{width:100%;order:3;max-height:40vh;border-left:none;border-top:1px solid rgba(255,255,255,.07)}
+    .click-btn{width:150px;height:150px}
+    .coin-face{font-size:62px}
+    .fast-target{width:130px;height:130px;font-size:60px}
+    .boss-emoji{font-size:120px}
+    .topbar{padding:6px 8px;gap:5px}
+    .stat{padding:4px 8px;gap:5px;border-radius:10px}
+    .stat-ico{font-size:14px}
+    .stat-val{font-size:13px}
+    .stat-lbl{font-size:8.5px}
+    .xpwrap{padding:0 12px 6px;font-size:9.5px}
+    .game-title{font-size:9px}
+  }
+  @media (max-width:500px){
+    .click-btn{width:130px;height:130px}
+    .coin-face{font-size:54px}
+    .hint{font-size:11px}
+    .tab{font-size:9px;padding:6px 2px}
+    .game-title{display:none}
+  }
+  @media (max-height:450px) and (orientation:landscape){
+    .topbar{padding:4px 8px}
+    .stat-lbl{display:none}
+    .click-btn{width:120px;height:120px}
+    .coin-face{font-size:50px}
+    .xpwrap{padding-bottom:4px}
+  }
+
+  .combo-wrap{width:200px;text-align:center;margin-top:-6px}
+  .combo-lbl{font-size:11px;font-weight:800;letter-spacing:.6px;color:#ffd166;min-height:15px;margin-bottom:4px}
+  .combo-track{height:7px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden;border:1px solid rgba(255,255,255,.1)}
+  .combo-fill{height:100%;width:0%;background:linear-gradient(90deg,#ffd166,#ff5722);transition:width .12s ease}
+  .combo-wrap.fire .combo-lbl{color:#ff5722;text-shadow:0 0 12px rgba(255,87,34,.9)}
+  .combo-wrap.fire .combo-fill{background:linear-gradient(90deg,#ff5722,#ff006e)}
+  #dailyBtn{background:linear-gradient(135deg,#ffb300,#ff7b00);border:none;color:#2a1700;height:36px;padding:0 11px;border-radius:10px;font-size:12px;font-weight:800;cursor:pointer;display:flex;align-items:center;gap:4px}
+  #dailyBtn.claimed{background:rgba(255,255,255,.06);color:#8a96b3;border:1px solid rgba(255,255,255,.08)}
+
+
+  .golden-meteor {
+    position: fixed; z-index: 600; width: 64px; height: 64px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #fffbeb, #fbbf24 45%, #ea580c 100%);
+    box-shadow: 0 0 28px #fbbf24, 0 0 56px rgba(234,88,12,0.75);
+    display: flex; align-items: center; justify-content: center; font-size: 28px;
+    cursor: pointer; transition: transform 0.1s; border: 2px solid #fef3c7;
+  }
+  .golden-meteor:hover { transform: scale(1.15); }
+
+
+  .coin-face::after {
+    content: ''; position: absolute; inset: -30%;
+    background: linear-gradient(115deg, transparent 38%, rgba(255,255,255,0.42) 50%, transparent 62%);
+    animation: coinGlint 3.2s ease-in-out infinite;
+    pointer-events: none; z-index: 3;
+  }
+  @keyframes coinGlint {
+    0% { transform: translateX(-110%) rotate(15deg); }
+    45%, 100% { transform: translateX(110%) rotate(15deg); }
+  }
+
+
+  @media (max-width: 900px) { .click-zone { padding: 24px 16px; } .side { padding: 14px; } }
+
+  /* === MOBILE CLICKER FIX v109 === */
+  @media (max-width: 920px) {
+    .topbar { padding: 4px 6px !important; gap: 4px !important; flex-wrap: nowrap !important; overflow-x: auto !important; }
+    .stat { padding: 3px 6px !important; gap: 4px !important; border-radius: 7px !important; flex-shrink: 0 !important; }
+    .stat-ico { font-size: 12px !important; }
+    .stat-val { font-size: 11px !important; }
+    .stat-lbl { display: none !important; }
+    .xpwrap { padding: 2px 8px 4px !important; font-size: 9px !important; }
+    .click-zone { padding: 8px !important; flex: 1 !important; min-height: 150px !important; display: flex !important; flex-direction: column !important; align-items: center !important; justify-content: center !important; }
+    .click-btn { width: 112px !important; height: 112px !important; touch-action: manipulation !important; }
+    .coin-face { font-size: 46px !important; }
+    .combo-wrap { width: 140px !important; margin-top: 2px !important; }
+    .hint { font-size: 10px !important; }
+    .tab { font-size: 9.5px !important; padding: 5px 4px !important; }
+    .upg, .card, .shop-item, .item { padding: 6px 8px !important; font-size: 11px !important; }
+    .upg-ico, .item-ico { font-size: 18px !important; width: 28px !important; height: 28px !important; }
+    .side-panel { display: none !important; }
+    .panel { width: 100% !important; max-height: 44dvh !important; overflow-y: auto !important; }
+  }
+  /* В горизонтальном режиме на телефоне — раскладываем в 2 колонки, чтобы монета всегда была видна и нажималась! */
+  @media (max-height: 520px) and (orientation: landscape) {
+    .app { flex-direction: row !important; }
+    .center-area { order: 1 !important; flex: 1 !important; height: 100% !important; border-bottom: none !important; border-right: 1px solid rgba(255,255,255,.08) !important; }
+    .panel { order: 2 !important; width: 46% !important; max-width: 340px !important; height: 100% !important; max-height: 100% !important; border-top: none !important; border-left: 1px solid rgba(255,255,255,.08) !important; }
+    .click-btn { width: 96px !important; height: 96px !important; }
+    .coin-face { font-size: 40px !important; }
+  }
+
+</style>
+</head>
+<body>
+
+<div id="loader">
+  <div class="logo">💰</div>
+  <div class="title">МОНЕТНЫЙ ЗУД</div>
+  <div class="subtitle">кликай · богатей · чешись</div>
+  <div class="txt">Загрузка игры...</div>
+  <div class="bar"><div class="bar-fill"></div></div>
+</div>
+
+<button id="ygBackBtn" title="Назад">←</button>
+
+<canvas id="bg"></canvas>
+
+<div class="app">
+  <div class="side-panel" id="buffsPanel">
+    <div class="panel-header" data-i18n="panel.buffs">📺 Бонусы</div>
+    <div id="buffsContent"></div>
+  </div>
+
+  <div class="center-area">
+    <div class="topbar">
+      <div class="stat"><span class="stat-ico">🏅</span><div><div class="stat-val" id="level">1</div><div class="stat-lbl" data-i18n="stat.level">уровень</div></div></div>
+      <div class="stat"><div class="mini-coin" id="miniCoin">💰</div><div><div class="stat-val" id="coins">0</div><div class="stat-lbl" data-i18n="stat.coins">монет</div></div></div>
+      <div class="stat"><span class="stat-ico">⚡</span><div><div class="stat-val" id="cps">0</div><div class="stat-lbl" data-i18n="stat.cps">в сек</div></div></div>
+      <div class="stat"><span class="stat-ico">👆</span><div><div class="stat-val" id="perClick">1</div><div class="stat-lbl" data-i18n="stat.pc">за клик</div></div></div>
+      <div class="stat"><span class="stat-ico">⭐</span><div><div class="stat-val" id="pp">0</div><div class="stat-lbl" data-i18n="stat.pp">престиж</div></div></div>
+      <button id="dailyBtn" title="Ежедневная награда">🎁 Награда</button>
+      <button id="langBtn" title="Language"><span class="lang-flag">🇷🇺</span><span class="lang-code">RU</span></button>
+      <button id="soundBtn" title="Звук">🔊</button>
+    </div>
+
+    <div class="xpwrap">
+      <span class="game-title" data-i18n="load.title">💰 МОНЕТНЫЙ ЗУД</span>
+      <span style="opacity:.65">XP</span>
+      <div class="xptrack"><div class="xpfill" id="xpFill"></div></div>
+      <div class="xptext" id="xpText"><b>0</b> / 80</div>
+    </div>
+
+    <div class="click-zone" id="clickZone">
+      <div class="click-btn" id="clickBtn">
+        <div class="coin3d" id="coin3d">
+          <div class="coin-face coin-back"><span id="skinEmojiB">💰</span></div>
+          <div class="coin-face coin-front"><span id="skinEmojiF">💰</span></div>
+        </div>
+      </div>
+      <div class="combo-wrap" id="comboWrap"><div class="combo-lbl" id="comboLbl">Комбо</div><div class="combo-track"><div class="combo-fill" id="comboFill"></div></div></div>
+      <div class="hint" data-i18n-html="hint">Кликни по монете или жми <b>Пробел</b></div>
+    </div>
+  </div>
+
+  <div class="side-panel" id="gamesPanel">
+    <div class="panel-header" data-i18n="panel.games">🎮 Игры</div>
+    <div id="gamesContent"></div>
+  </div>
+
+  <div class="panel">
+    <div class="tabs">
+      <button class="tab active" data-tab="upgrades" data-i18n="tab.upg">🛠️ Улучш.</button>
+      <button class="tab" data-tab="skins" data-i18n="tab.skins">🎨 Скины</button>
+      <button class="tab" data-tab="ach" data-i18n="tab.ach">🏆 Награды</button>
+      <button class="tab" data-tab="prestige" data-i18n="tab.prest">⭐ Престиж</button>
+    </div>
+    <div class="tab-content" id="tabContent"></div>
+  </div>
+</div>
+
+<div id="toasts"></div>
+
+<div class="mg-overlay" id="mgOverlay" hidden>
+  <div class="mg-head">
+    <div class="mg-title" id="mgTitle">Игра</div>
+    <div class="mg-timer" id="mgTimerEl">⏱ <span id="mgTime">15</span></div>
+    <div class="mg-score"><span data-i18n="mg.score">Счёт</span>: <b id="mgScore">0</b></div>
+    <button class="mg-quit" id="mgQuit" title="Выйти">✕</button>
+  </div>
+  <div class="mg-play" id="mgPlay"></div>
+</div>
+
+<div id="langOverlay" hidden>
+  <div class="lang-box">
+    <h3 id="langTitle">🌐 Выбор языка</h3>
+    <div class="lang-list" id="langList"></div>
+    <button class="lang-close" id="langClose">Закрыть</button>
+  </div>
+</div>
+
+<div class="ad-overlay" id="adOverlay" hidden>
+  <div class="ad-box">
+    <div class="ad-label" data-i18n="ad.label">РЕКЛАМА</div>
+    <div class="ad-title" id="adTitle">Реклама</div>
+    <div class="ad-emoji" id="adEmoji">🎁</div>
+    <div class="ad-desc" id="adDesc">Загружаем рекламу...</div>
+    <div class="ad-progress-info" id="adProgressInfo" hidden></div>
+    <button class="btn gold" id="adClaim" disabled>Подождите...</button>
+  </div>
+</div>
+
+<script src="../../portal-core.js"></script>
+<script>
+'use strict';
+
+/* ============================================================
+   I18N — мультиязычность (6 языков)
+   ============================================================ */
+const I18N = {
+  ru: {
+    "load.title":"МОНЕТНЫЙ ЗУД","load.sub":"кликай · богатей · чешись","load.txt":"Загрузка игры...",
+    "stat.level":"уровень","stat.coins":"монет","stat.cps":"в сек","stat.pc":"за клик","stat.pp":"престиж",
+    "panel.buffs":"📺 Бонусы","panel.games":"🎮 Игры",
+    "tab.upg":"🛠️ Улучш.","tab.skins":"🎨 Скины","tab.ach":"🏆 Награды","tab.prest":"⭐ Престиж",
+    "hint":"Кликни по монете или жми <b>Пробел</b>",
+    "btn.play":"▶ Играть","btn.watch":"📺 Смотреть","btn.cont":"📺 Продолжить","btn.active":"✅ АКТИВЕН",
+    "btn.wait":"⏳ Подождите","btn.claim":"🎁 Получить награду","btn.equip":"НАДЕТЬ","btn.equipped":"НАДЕТО",
+    "btn.max":"🏆 МАКС","btn.locked":"🔒 Уровень","btn.prestige":"Вознестись","btn.reset":"⚠️ Полный сброс",
+    "b.click.n":"Мега-клик","b.click.d":"×4 к силе клика","b.auto.n":"Авто-буст","b.auto.d":"×3 к авто-доходу",
+    "b.golden.n":"Золотой век","b.golden.d":"×2 ко ВСЕМУ доходу","b.crit.n":"Критический удар","b.crit.d":"×8 к силе клика",
+    "b.jackpot.n":"Джекпот 1","b.jackpot.d":"+60 сек авто-дохода","b.jackpot2.n":"Джекпот 2","b.jackpot2.d":"+5 мин авто-дохода",
+    "b.jackpot3.n":"Джекпот 3","b.jackpot3.d":"+1 ЧАС авто-дохода!","b.ads":"📺 {n} реклам",
+    "u.c1.n":"Крепкий палец","u.c1.d":"+1 к силе клика","u.c2.n":"Двойной щелчок","u.c2.d":"+6 к силе клика",
+    "u.c3.n":"Золотой молот","u.c3.d":"+35 к силе клика","u.c4.n":"Перчатка богов","u.c4.d":"+250 к силе клика",
+    "u.c5.n":"Квантовый палец","u.c5.d":"+2000 к силе клика","u.a1.n":"Автокликер","u.a1.d":"+1 монета/сек",
+    "u.a2.n":"Ферма","u.a2.d":"+9 монет/сек","u.a3.n":"Шахта","u.a3.d":"+65 монет/сек",
+    "u.a4.n":"Космостанция","u.a4.d":"+520 монет/сек","u.a5.n":"Портальная сеть","u.a5.d":"+4500 монет/сек",
+    "u.a6.n":"Сингулярность","u.a6.d":"+42000 монет/сек","u.m1.n":"Множитель","u.m1.d":"×1.5 ко всему доходу",
+    "u.m2.n":"Супер-множитель","u.m2.d":"×2 ко всему доходу",
+    "u.maxinfo":"Максимум: <b style=\"color:#ffd166\">{m}</b> · с 10 ур. цена растёт",
+    "u.grp.click":"👆 Сила клика","u.grp.auto":"⚡ Автодоход","u.grp.mult":"✨ Множители",
+    "u.lvl":"Ур. {n}","u.max":"Ур. {n} / МАКС",
+    "s.coin":"Золотая","s.cat":"Котик","s.dog":"Пёсик","s.frog":"Жабка","s.dragon":"Дракон",
+    "s.alien":"Пришелец","s.crown":"Корона","s.rainbow":"Радуга","s.skull":"Череп",
+    "s.diamond":"Алмаз","s.galaxy":"Галактика","s.phoenix":"Феникс","s.crystal":"Кристалл","s.divine":"Божественная",
+    "s.bonus":"Бонус к доходу: ×{b}",
+    "ach.progress":"Открыто <b style=\"color:#ffd166\">{d}</b> из <b style=\"color:#ffd166\">{t}</b> · бонус: <b style=\"color:#5bff9d\">+{b}%</b> <span style=\"opacity:.5\">(кап 100)</span>",
+    "ach.click1.n":"Первый шаг","ach.click1.d":"Сделать 1 клик","ach.click100.n":"Разминка","ach.click100.d":"Сделать 100 кликов",
+    "ach.click1k.n":"Мозоль","ach.click1k.d":"Сделать 1 000 кликов","ach.click10k.n":"Стальные пальцы","ach.click10k.d":"Сделать 10 000 кликов",
+    "ach.click100k.n":"Машина","ach.click100k.d":"Сделать 100 000 кликов",
+    "ach.coin1k.n":"Копилка","ach.coin1k.d":"Заработать 1 000 монет","ach.coin1m.n":"Богач","ach.coin1m.d":"Заработать 1 000 000 монет",
+    "ach.coin1b.n":"Миллиардер","ach.coin1b.d":"Заработать 1 млрд монет","ach.coin1t.n":"Хозяин мира","ach.coin1t.d":"Заработать 1 трлн монет",
+    "ach.coin1q.n":"Космический магнат","ach.coin1q.d":"Заработать 1 квадриллион",
+    "ach.lvl5.n":"Новичок","ach.lvl5.d":"Достичь 5 уровня","ach.lvl15.n":"Снайпер","ach.lvl15.d":"Достичь 15 уровня",
+    "ach.lvl30.n":"Воитель","ach.lvl30.d":"Достичь 30 уровня","ach.lvl50.n":"Полководец","ach.lvl50.d":"Достичь 50 уровня",
+    "ach.lvl100.n":"Легенда","ach.lvl100.d":"Достичь 100 уровня",
+    "ach.max1.n":"Максимум!","ach.max1.d":"Прокачать улучшение до 20 ур.","ach.max5.n":"Перфекционист","ach.max5.d":"5 улучшений на максимуме",
+    "ach.maxAll.n":"Абсолют","ach.maxAll.d":"ВСЕ улучшения на максимуме",
+    "ach.mg1.n":"Ловкач","ach.mg1.d":"10 монет в лихорадке","ach.mg50.n":"Мастер ловли","ach.mg50.d":"50 монет в лихорадке",
+    "ach.fast50.n":"Скоростной","ach.fast50.d":"50 кликов за игру","ach.fast100.n":"Ураган","ach.fast100.d":"100 кликов за игру",
+    "ach.react1.n":"Реактив","ach.react1.d":"5 целей в «Реакции»",
+    "ach.boss1.n":"Убийца боссов","ach.boss1.d":"Победить босса","ach.boss10.n":"Охотник","ach.boss10.d":"10 боссов побеждено",
+    "ach.megaboss1.n":"Убийца титанов","ach.megaboss1.d":"Победить Мега-босса",
+    "ach.ad1.n":"Рекламщик","ach.ad1.d":"Посмотреть 1 рекламу","ach.ad10.n":"Постоянный зритель","ach.ad10.d":"Посмотреть 10 реклам",
+    "ach.ad25.n":"Рекламный король","ach.ad25.d":"Посмотреть 25 реклам","ach.ad50.n":"Мега-зритель","ach.ad50.d":"Посмотреть 50 реклам",
+    "ach.buff1.n":"Ускорение","ach.buff1.d":"Активировать баф","ach.buff10.n":"Разогрев","ach.buff10.d":"10 активаций бафов",
+    "ach.buffAll.n":"Мастер бафов","ach.buffAll.d":"Использовать все виды бафов","ach.jackpot3.n":"Джекпот-мастер","ach.jackpot3.d":"Получить Джекпот 3",
+    "ach.skin3.n":"Коллекционер","ach.skin3.d":"Открыть 3 скина","ach.skin6.n":"Модник","ach.skin6.d":"Открыть 6 скинов",
+    "ach.skin10.n":"Гардероб","ach.skin10.d":"Открыть 10 скинов","ach.skinAll.n":"Всё своё ношу","ach.skinAll.d":"Открыть все скины",
+    "ach.prest1.n":"Новое начало","ach.prest1.d":"Совершить престиж","ach.prest5.n":"Вознесение","ach.prest5.d":"Совершить 5 престижей",
+    "ach.prest10.n":"Полубог","ach.prest10.d":"10 престижей","ach.prest25.n":"Божество","ach.prest25.d":"25 престижей",
+    "ach.pp10.n":"Очковый","ach.pp10.d":"10 очков престижа","ach.pp50.n":"Вселенная","ach.pp50.d":"50 очков престижа",
+    "ach.pp100.n":"Бесконечность","ach.pp100.d":"100 очков престижа",
+    "mg.gold.t":"Золотая лихорадка","mg.gold.d":"Ловите монеты. Обычная = 1, редкая = 5 очков.",
+    "mg.fast.t":"Быстрые пальцы","mg.fast.d":"10 секунд кликов! Сколько успеете.",
+    "mg.react.t":"Реакция","mg.react.d":"8 целей. Быстрее = больше очков.",
+    "mg.boss.t":"Космический босс","mg.boss.d":"15 сек. HP растёт вместе с мощью. Награда ×10!",
+    "mg.mega.t":"МЕГА-БОСС","mg.mega.d":"12 сек. Огромное HP. Награда ×25!",
+    "mg.stats":"🏆 Лих <b>{a}</b> · Быстр <b>{b}</b> · Реак <b>{c}</b><br>Боссы <b>{d}</b> · Мега <b>{e}</b>",
+    "mg.score":"Счёт","mg.start":"Побежали!",
+    "mg.fast.hint":"Кликай как можно быстрее!","mg.react.hint":"Нажимай на зелёные цели!",
+    "mg.boss.hint":"⏱ Успей нанести как можно больше урона!","mg.quit":"Выйти",
+    "p.title":"Престиж","p.desc":"Сбросьте монеты и улучшения, но получите <b>очки престижа</b>.<br>Каждое очко даёт <b>×{b}</b> к доходу.",
+    "p.formula":"Формула: (log₁₀(за забег) − 6)^1.8",
+    "p.current":"Текущий множитель:","p.after":"После вознесения:",
+    "p.run":"За забег: <b>{v}</b>","p.gain":"Вы получите: <b>{n}</b> ⭐",
+    "p.cd":"⏳ Перезагрузка через <b>{t}</b>","p.need":"Нужно 1 000 000","p.reload":"⏳ Перезагрузка...",
+    "p.stats":"Престижей: <b>{a}</b> · Очков: <b>{b}</b>",
+    "ad.label":"РЕКЛАМА","ad.title":"Реклама","ad.fallback.t":"Бонусный ролик",
+    "ad.fallback.d":"Подождите несколько секунд, чтобы активировать награду.",
+    "ad.fallback.prog":"Подождите {t}...",
+    "toast.lvlup":"⬆ УРОВЕНЬ {n}!","toast.newlvl":"🏅 Новый уровень: {n}!",
+    "toast.unlock.fast":"💨 Открыта игра «Быстрые пальцы»!","toast.unlock.react":"🎯 Открыта игра «Реакция»!",
+    "toast.unlock.boss":"⚔️ Открыта игра «Космический босс»!","toast.unlock.mega":"🐲 Открыт «Мега-босс»!",
+    "toast.skin":"🎨 Скин «{n}» куплен!","toast.ach":"🏆 {n} — открыто!",
+    "toast.prestige":"⭐ Престиж! +{g} очков · ×{m}",
+    "toast.ad.wait":"📺 Реклама {c}/{r}. Осталось {l}.","toast.ad.done":"{e} {n}! +{v} монет",
+    "toast.buff.on":"{e} {n} на {d}с!",
+    "toast.gold.pts":"🎮 {p} очков · +{r} монет","toast.gold.no":"🎮 Ни одной монеты...",
+    "toast.fast":"💨 {p} кликов · +{r} монет","toast.react":"🎯 Счёт: {p} · +{r} монет",
+    "toast.boss.win":"👹 Босс побеждён! +{r} монет","toast.mega.win":"🐲 МЕГА-БОСС побеждён! +{r} монет",
+    "toast.boss.lose":"Босс выжил. +{r} монет за урон","toast.cd":"⏳ Перезагрузка ещё не готова!",
+    "toast.maxed":"Максимальный уровень!","confirm.reset":"Удалить ВЕСЬ прогресс?",
+    "sound.on":"Звук вкл","sound.off":"Звук выкл","back":"Назад",
+    "lang.title":"🌐 Выбор языка","lang.close":"Закрыть"
+  },
+  en: {
+    "load.title":"COIN ITCH","load.sub":"click · get rich · scratch","load.txt":"Loading game...",
+    "stat.level":"level","stat.coins":"coins","stat.cps":"per sec","stat.pc":"per click","stat.pp":"prestige",
+    "panel.buffs":"📺 Boosts","panel.games":"🎮 Games",
+    "tab.upg":"🛠️ Upgrades","tab.skins":"🎨 Skins","tab.ach":"🏆 Awards","tab.prest":"⭐ Prestige",
+    "hint":"Click the coin or press <b>Space</b>",
+    "btn.play":"▶ Play","btn.watch":"📺 Watch","btn.cont":"📺 Continue","btn.active":"✅ ACTIVE",
+    "btn.wait":"⏳ Wait","btn.claim":"🎁 Claim reward","btn.equip":"EQUIP","btn.equipped":"EQUIPPED",
+    "btn.max":"🏆 MAX","btn.locked":"🔒 Level","btn.prestige":"Ascend","btn.reset":"⚠️ Full reset",
+    "b.click.n":"Mega-click","b.click.d":"×4 click power","b.auto.n":"Auto-boost","b.auto.d":"×3 auto income",
+    "b.golden.n":"Golden Age","b.golden.d":"×2 to ALL income","b.crit.n":"Critical Hit","b.crit.d":"×8 click power",
+    "b.jackpot.n":"Jackpot 1","b.jackpot.d":"+60s auto income","b.jackpot2.n":"Jackpot 2","b.jackpot2.d":"+5min auto income",
+    "b.jackpot3.n":"Jackpot 3","b.jackpot3.d":"+1 HOUR auto income!","b.ads":"📺 {n} ads",
+    "u.c1.n":"Sturdy Finger","u.c1.d":"+1 click power","u.c2.n":"Double Click","u.c2.d":"+6 click power",
+    "u.c3.n":"Golden Hammer","u.c3.d":"+35 click power","u.c4.n":"Gauntlet of Gods","u.c4.d":"+250 click power",
+    "u.c5.n":"Quantum Finger","u.c5.d":"+2000 click power","u.a1.n":"Auto-clicker","u.a1.d":"+1 coin/sec",
+    "u.a2.n":"Farm","u.a2.d":"+9 coins/sec","u.a3.n":"Mine","u.a3.d":"+65 coins/sec",
+    "u.a4.n":"Space Station","u.a4.d":"+520 coins/sec","u.a5.n":"Portal Network","u.a5.d":"+4500 coins/sec",
+    "u.a6.n":"Singularity","u.a6.d":"+42000 coins/sec","u.m1.n":"Multiplier","u.m1.d":"×1.5 all income",
+    "u.m2.n":"Super Multiplier","u.m2.d":"×2 all income",
+    "u.maxinfo":"Maximum: <b style=\"color:#ffd166\">{m}</b> · above lvl 10 price grows",
+    "u.grp.click":"👆 Click Power","u.grp.auto":"⚡ Auto Income","u.grp.mult":"✨ Multipliers",
+    "u.lvl":"Lvl. {n}","u.max":"Lvl. {n} / MAX",
+    "s.coin":"Golden","s.cat":"Kitty","s.dog":"Puppy","s.frog":"Froggy","s.dragon":"Dragon",
+    "s.alien":"Alien","s.crown":"Crown","s.rainbow":"Rainbow","s.skull":"Skull",
+    "s.diamond":"Diamond","s.galaxy":"Galaxy","s.phoenix":"Phoenix","s.crystal":"Crystal","s.divine":"Divine",
+    "s.bonus":"Income bonus: ×{b}",
+    "ach.progress":"Unlocked <b style=\"color:#ffd166\">{d}</b> of <b style=\"color:#ffd166\">{t}</b> · bonus: <b style=\"color:#5bff9d\">+{b}%</b> <span style=\"opacity:.5\">(cap 100)</span>",
+    "ach.click1.n":"First Step","ach.click1.d":"Make 1 click","ach.click100.n":"Warm-up","ach.click100.d":"Make 100 clicks",
+    "ach.click1k.n":"Blister","ach.click1k.d":"Make 1,000 clicks","ach.click10k.n":"Steel Fingers","ach.click10k.d":"Make 10,000 clicks",
+    "ach.click100k.n":"Machine","ach.click100k.d":"Make 100,000 clicks",
+    "ach.coin1k.n":"Piggy Bank","ach.coin1k.d":"Earn 1,000 coins","ach.coin1m.n":"Rich","ach.coin1m.d":"Earn 1,000,000 coins",
+    "ach.coin1b.n":"Billionaire","ach.coin1b.d":"Earn 1B coins","ach.coin1t.n":"World Owner","ach.coin1t.d":"Earn 1T coins",
+    "ach.coin1q.n":"Space Tycoon","ach.coin1q.d":"Earn 1 quadrillion",
+    "ach.lvl5.n":"Rookie","ach.lvl5.d":"Reach level 5","ach.lvl15.n":"Sniper","ach.lvl15.d":"Reach level 15",
+    "ach.lvl30.n":"Warrior","ach.lvl30.d":"Reach level 30","ach.lvl50.n":"Commander","ach.lvl50.d":"Reach level 50",
+    "ach.lvl100.n":"Legend","ach.lvl100.d":"Reach level 100",
+    "ach.max1.n":"Max!","ach.max1.d":"Max out an upgrade","ach.max5.n":"Perfectionist","ach.max5.d":"5 upgrades maxed",
+    "ach.maxAll.n":"Absolute","ach.maxAll.d":"ALL upgrades maxed",
+    "ach.mg1.n":"Skillful","ach.mg1.d":"10 coins in frenzy","ach.mg50.n":"Catch Master","ach.mg50.d":"50 coins in frenzy",
+    "ach.fast50.n":"Speedy","ach.fast50.d":"50 clicks per game","ach.fast100.n":"Hurricane","ach.fast100.d":"100 clicks per game",
+    "ach.react1.n":"Reactive","ach.react1.d":"5 targets in Reaction",
+    "ach.boss1.n":"Boss Slayer","ach.boss1.d":"Defeat a boss","ach.boss10.n":"Hunter","ach.boss10.d":"10 bosses defeated",
+    "ach.megaboss1.n":"Titan Slayer","ach.megaboss1.d":"Defeat Mega-boss",
+    "ach.ad1.n":"Ad Viewer","ach.ad1.d":"Watch 1 ad","ach.ad10.n":"Regular Viewer","ach.ad10.d":"Watch 10 ads",
+    "ach.ad25.n":"Ad King","ach.ad25.d":"Watch 25 ads","ach.ad50.n":"Mega Viewer","ach.ad50.d":"Watch 50 ads",
+    "ach.buff1.n":"Boost","ach.buff1.d":"Activate a buff","ach.buff10.n":"Warm-up","ach.buff10.d":"10 buff activations",
+    "ach.buffAll.n":"Buff Master","ach.buffAll.d":"Use all buff types","ach.jackpot3.n":"Jackpot Master","ach.jackpot3.d":"Get Jackpot 3",
+    "ach.skin3.n":"Collector","ach.skin3.d":"Unlock 3 skins","ach.skin6.n":"Fashionista","ach.skin6.d":"Unlock 6 skins",
+    "ach.skin10.n":"Wardrobe","ach.skin10.d":"Unlock 10 skins","ach.skinAll.n":"All Mine","ach.skinAll.d":"Unlock all skins",
+    "ach.prest1.n":"New Beginning","ach.prest1.d":"Perform prestige","ach.prest5.n":"Ascension","ach.prest5.d":"5 prestiges",
+    "ach.prest10.n":"Demigod","ach.prest10.d":"10 prestiges","ach.prest25.n":"Deity","ach.prest25.d":"25 prestiges",
+    "ach.pp10.n":"Pointy","ach.pp10.d":"10 prestige points","ach.pp50.n":"Universe","ach.pp50.d":"50 prestige points",
+    "ach.pp100.n":"Infinity","ach.pp100.d":"100 prestige points",
+    "mg.gold.t":"Gold Rush","mg.gold.d":"Catch coins. Regular = 1, rare = 5 points.",
+    "mg.fast.t":"Fast Fingers","mg.fast.d":"10 seconds of clicking! How many can you do.",
+    "mg.react.t":"Reaction","mg.react.d":"8 targets. Faster = more points.",
+    "mg.boss.t":"Space Boss","mg.boss.d":"15 sec. HP scales with your power. Reward ×10!",
+    "mg.mega.t":"MEGA-BOSS","mg.mega.d":"12 sec. Huge HP. Reward ×25!",
+    "mg.stats":"🏆 Rush <b>{a}</b> · Fast <b>{b}</b> · React <b>{c}</b><br>Bosses <b>{d}</b> · Mega <b>{e}</b>",
+    "mg.score":"Score","mg.start":"Go!","mg.fast.hint":"Click as fast as you can!",
+    "mg.react.hint":"Tap the green targets!","mg.boss.hint":"⏱ Deal as much damage as you can!","mg.quit":"Exit",
+    "p.title":"Prestige","p.desc":"Reset coins and upgrades, but gain <b>prestige points</b>.<br>Each point gives <b>×{b}</b> income.",
+    "p.formula":"Formula: (log₁₀(run) − 6)^1.8","p.current":"Current multiplier:","p.after":"After ascension:",
+    "p.run":"This run: <b>{v}</b>","p.gain":"You will get: <b>{n}</b> ⭐","p.cd":"⏳ Cooldown: <b>{t}</b>",
+    "p.need":"Need 1,000,000","p.reload":"⏳ Cooldown...","p.stats":"Prestiges: <b>{a}</b> · Points: <b>{b}</b>",
+    "ad.label":"AD","ad.title":"Advertisement","ad.fallback.t":"Test ad",
+    "ad.fallback.d":"In the published version there will be a real Yandex ad here.",
+    "ad.fallback.prog":"Wait {t}...",
+    "toast.lvlup":"⬆ LEVEL {n}!","toast.newlvl":"🏅 New level: {n}!",
+    "toast.unlock.fast":"💨 Unlocked «Fast Fingers»!","toast.unlock.react":"🎯 Unlocked «Reaction»!",
+    "toast.unlock.boss":"⚔️ Unlocked «Space Boss»!","toast.unlock.mega":"🐲 Unlocked «Mega-boss»!",
+    "toast.skin":"🎨 Skin «{n}» purchased!","toast.ach":"🏆 {n} — unlocked!",
+    "toast.prestige":"⭐ Prestige! +{g} points · ×{m}",
+    "toast.ad.wait":"📺 Ad {c}/{r}. Left {l}.","toast.ad.done":"{e} {n}! +{v} coins",
+    "toast.buff.on":"{e} {n} for {d}s!",
+    "toast.gold.pts":"🎮 {p} points · +{r} coins","toast.gold.no":"🎮 Not a single coin...",
+    "toast.fast":"💨 {p} clicks · +{r} coins","toast.react":"🎯 Score: {p} · +{r} coins",
+    "toast.boss.win":"👹 Boss defeated! +{r} coins","toast.mega.win":"🐲 MEGA-BOSS defeated! +{r} coins",
+    "toast.boss.lose":"Boss survived. +{r} coins for damage","toast.cd":"⏳ Cooldown not ready!",
+    "toast.maxed":"Maximum level!","confirm.reset":"Delete ALL progress?",
+    "sound.on":"Sound on","sound.off":"Sound off","back":"Back",
+    "lang.title":"🌐 Language","lang.close":"Close"
+  },
+  es: {
+    "load.title":"PICOR DE MONEDA","load.sub":"clic · enriquécete · rasca","load.txt":"Cargando juego...",
+    "stat.level":"nivel","stat.coins":"monedas","stat.cps":"por seg","stat.pc":"por clic","stat.pp":"prestigio",
+    "panel.buffs":"📺 Mejoras","panel.games":"🎮 Juegos",
+    "tab.upg":"🛠️ Mejoras","tab.skins":"🎨 Skins","tab.ach":"🏆 Logros","tab.prest":"⭐ Prestigio",
+    "hint":"Haz clic en la moneda o pulsa <b>Espacio</b>",
+    "btn.play":"▶ Jugar","btn.watch":"📺 Ver","btn.cont":"📺 Continuar","btn.active":"✅ ACTIVO",
+    "btn.wait":"⏳ Espera","btn.claim":"🎁 Reclamar","btn.equip":"EQUIPAR","btn.equipped":"EQUIPADO",
+    "btn.max":"🏆 MÁX","btn.locked":"🔒 Nivel","btn.prestige":"Ascender","btn.reset":"⚠️ Reinicio total",
+    "b.click.n":"Mega-clic","b.click.d":"×4 al poder de clic","b.auto.n":"Auto-boost","b.auto.d":"×3 al ingreso auto",
+    "b.golden.n":"Edad de Oro","b.golden.d":"×2 a TODO el ingreso","b.crit.n":"Golpe Crítico","b.crit.d":"×8 al poder de clic",
+    "b.jackpot.n":"Jackpot 1","b.jackpot.d":"+60s de ingreso auto","b.jackpot2.n":"Jackpot 2","b.jackpot2.d":"+5min de ingreso auto",
+    "b.jackpot3.n":"Jackpot 3","b.jackpot3.d":"¡+1 HORA de ingreso auto!","b.ads":"📺 {n} anuncios",
+    "u.c1.n":"Dedo Firme","u.c1.d":"+1 al poder de clic","u.c2.n":"Doble Clic","u.c2.d":"+6 al poder de clic",
+    "u.c3.n":"Martillo Dorado","u.c3.d":"+35 al poder de clic","u.c4.n":"Guantelete de Dioses","u.c4.d":"+250 al poder de clic",
+    "u.c5.n":"Dedo Cuántico","u.c5.d":"+2000 al poder de clic","u.a1.n":"Auto-clic","u.a1.d":"+1 moneda/seg",
+    "u.a2.n":"Granja","u.a2.d":"+9 monedas/seg","u.a3.n":"Mina","u.a3.d":"+65 monedas/seg",
+    "u.a4.n":"Estación Espacial","u.a4.d":"+520 monedas/seg","u.a5.n":"Red de Portales","u.a5.d":"+4500 monedas/seg",
+    "u.a6.n":"Singularidad","u.a6.d":"+42000 monedas/seg","u.m1.n":"Multiplicador","u.m1.d":"×1.5 a todo el ingreso",
+    "u.m2.n":"Súper Multiplicador","u.m2.d":"×2 a todo el ingreso",
+    "u.maxinfo":"Máximo: <b style=\"color:#ffd166\">{m}</b> · desde nivel 10 el precio sube",
+    "u.grp.click":"👆 Poder de Clic","u.grp.auto":"⚡ Ingreso Auto","u.grp.mult":"✨ Multiplicadores",
+    "u.lvl":"Nv. {n}","u.max":"Nv. {n} / MÁX",
+    "s.coin":"Dorada","s.cat":"Gatito","s.dog":"Perrito","s.frog":"Ranita","s.dragon":"Dragón",
+    "s.alien":"Alien","s.crown":"Corona","s.rainbow":"Arcoíris","s.skull":"Cráneo",
+    "s.diamond":"Diamante","s.galaxy":"Galaxia","s.phoenix":"Fénix","s.crystal":"Cristal","s.divine":"Divina",
+    "s.bonus":"Bono de ingreso: ×{b}",
+    "ach.progress":"Desbloqueados <b style=\"color:#ffd166\">{d}</b> de <b style=\"color:#ffd166\">{t}</b> · bono: <b style=\"color:#5bff9d\">+{b}%</b> <span style=\"opacity:.5\">(máx 100)</span>",
+    "ach.click1.n":"Primer Paso","ach.click1.d":"Haz 1 clic","ach.click100.n":"Calentamiento","ach.click100.d":"Haz 100 clics",
+    "ach.click1k.n":"Ampolla","ach.click1k.d":"Haz 1.000 clics","ach.click10k.n":"Dedos de Acero","ach.click10k.d":"Haz 10.000 clics",
+    "ach.click100k.n":"Máquina","ach.click100k.d":"Haz 100.000 clics",
+    "ach.coin1k.n":"Alcancía","ach.coin1k.d":"Gana 1.000 monedas","ach.coin1m.n":"Rico","ach.coin1m.d":"Gana 1.000.000 monedas",
+    "ach.coin1b.n":"Millonario","ach.coin1b.d":"Gana 1B monedas","ach.coin1t.n":"Dueño del Mundo","ach.coin1t.d":"Gana 1T monedas",
+    "ach.coin1q.n":"Magnate Espacial","ach.coin1q.d":"Gana 1 billón",
+    "ach.lvl5.n":"Novato","ach.lvl5.d":"Alcanza nivel 5","ach.lvl15.n":"Francotirador","ach.lvl15.d":"Alcanza nivel 15",
+    "ach.lvl30.n":"Guerrero","ach.lvl30.d":"Alcanza nivel 30","ach.lvl50.n":"Comandante","ach.lvl50.d":"Alcanza nivel 50",
+    "ach.lvl100.n":"Leyenda","ach.lvl100.d":"Alcanza nivel 100",
+    "ach.max1.n":"¡Máximo!","ach.max1.d":"Maximiza una mejora","ach.max5.n":"Perfeccionista","ach.max5.d":"5 mejoras al máximo",
+    "ach.maxAll.n":"Absoluto","ach.maxAll.d":"TODAS las mejoras al máximo",
+    "ach.mg1.n":"Hábil","ach.mg1.d":"10 monedas en fiebre","ach.mg50.n":"Maestro","ach.mg50.d":"50 monedas en fiebre",
+    "ach.fast50.n":"Veloz","ach.fast50.d":"50 clics por partida","ach.fast100.n":"Huracán","ach.fast100.d":"100 clics por partida",
+    "ach.react1.n":"Reactivo","ach.react1.d":"5 objetivos en Reacción",
+    "ach.boss1.n":"Mataboss","ach.boss1.d":"Derrota a un jefe","ach.boss10.n":"Cazador","ach.boss10.d":"10 jefes derrotados",
+    "ach.megaboss1.n":"Matatitanes","ach.megaboss1.d":"Derrota al Mega-jefe",
+    "ach.ad1.n":"Espectador","ach.ad1.d":"Ve 1 anuncio","ach.ad10.n":"Espectador Asiduo","ach.ad10.d":"Ve 10 anuncios",
+    "ach.ad25.n":"Rey de Anuncios","ach.ad25.d":"Ve 25 anuncios","ach.ad50.n":"Mega Espectador","ach.ad50.d":"Ve 50 anuncios",
+    "ach.buff1.n":"Impulso","ach.buff1.d":"Activa un buff","ach.buff10.n":"Calentamiento","ach.buff10.d":"10 activaciones",
+    "ach.buffAll.n":"Maestro de Buffs","ach.buffAll.d":"Usa todos los buffs","ach.jackpot3.n":"Maestro Jackpot","ach.jackpot3.d":"Consigue Jackpot 3",
+    "ach.skin3.n":"Coleccionista","ach.skin3.d":"Desbloquea 3 skins","ach.skin6.n":"Fashionista","ach.skin6.d":"Desbloquea 6 skins",
+    "ach.skin10.n":"Armario","ach.skin10.d":"Desbloquea 10 skins","ach.skinAll.n":"Todo Mío","ach.skinAll.d":"Desbloquea todos los skins",
+    "ach.prest1.n":"Nuevo Comienzo","ach.prest1.d":"Haz un prestigio","ach.prest5.n":"Ascensión","ach.prest5.d":"5 prestigios",
+    "ach.prest10.n":"Semidiós","ach.prest10.d":"10 prestigios","ach.prest25.n":"Deidad","ach.prest25.d":"25 prestigios",
+    "ach.pp10.n":"Puntual","ach.pp10.d":"10 puntos de prestigio","ach.pp50.n":"Universo","ach.pp50.d":"50 puntos",
+    "ach.pp100.n":"Infinito","ach.pp100.d":"100 puntos",
+    "mg.gold.t":"Fiebre del Oro","mg.gold.d":"Atrapa monedas. Normal = 1, rara = 5 puntos.",
+    "mg.fast.t":"Dedos Rápidos","mg.fast.d":"¡10 segundos de clics! Cuántos puedes hacer.",
+    "mg.react.t":"Reacción","mg.react.d":"8 objetivos. Más rápido = más puntos.",
+    "mg.boss.t":"Jefe Espacial","mg.boss.d":"15 seg. La HP escala con tu poder. ¡Recompensa ×10!",
+    "mg.mega.t":"MEGA-JEFE","mg.mega.d":"12 seg. HP enorme. ¡Recompensa ×25!",
+    "mg.stats":"🏆 Fiebre <b>{a}</b> · Rápido <b>{b}</b> · React <b>{c}</b><br>Jefes <b>{d}</b> · Mega <b>{e}</b>",
+    "mg.score":"Puntos","mg.start":"¡Vamos!","mg.fast.hint":"¡Haz clic lo más rápido posible!",
+    "mg.react.hint":"¡Toca los objetivos verdes!","mg.boss.hint":"¡⏱ Haz el mayor daño posible!","mg.quit":"Salir",
+    "p.title":"Prestigio","p.desc":"Reinicia monedas y mejoras, pero gana <b>puntos de prestigio</b>.<br>Cada punto da <b>×{b}</b> al ingreso.",
+    "p.formula":"Fórmula: (log₁₀(run) − 6)^1.8","p.current":"Multiplicador actual:","p.after":"Tras ascender:",
+    "p.run":"Esta partida: <b>{v}</b>","p.gain":"Recibirás: <b>{n}</b> ⭐","p.cd":"⏳ Enfriamiento: <b>{t}</b>",
+    "p.need":"Necesitas 1.000.000","p.reload":"⏳ Enfriamiento...","p.stats":"Prestigios: <b>{a}</b> · Puntos: <b>{b}</b>",
+    "ad.label":"ANUNCIO","ad.title":"Publicidad","ad.fallback.t":"Anuncio de prueba",
+    "ad.fallback.d":"En la versión publicada habrá un anuncio real de Yandex aquí.",
+    "ad.fallback.prog":"Espera {t}...",
+    "toast.lvlup":"⬆ ¡NIVEL {n}!","toast.newlvl":"🏅 ¡Nuevo nivel: {n}!",
+    "toast.unlock.fast":"¡💨 Desbloqueado «Dedos Rápidos»!","toast.unlock.react":"¡🎯 Desbloqueado «Reacción»!",
+    "toast.unlock.boss":"¡⚔️ Desbloqueado «Jefe Espacial»!","toast.unlock.mega":"¡🐲 Desbloqueado «Mega-jefe»!",
+    "toast.skin":"¡🎨 Skin «{n}» comprado!","toast.ach":"¡🏆 {n} — desbloqueado!",
+    "toast.prestige":"⭐ ¡Prestigio! +{g} puntos · ×{m}",
+    "toast.ad.wait":"📺 Anuncio {c}/{r}. Faltan {l}.","toast.ad.done":"{e} {n}! +{v} monedas",
+    "toast.buff.on":"¡{e} {n} por {d}s!",
+    "toast.gold.pts":"🎮 {p} puntos · +{r} monedas","toast.gold.no":"🎮 Ni una sola moneda...",
+    "toast.fast":"💨 {p} clics · +{r} monedas","toast.react":"🎯 Puntos: {p} · +{r} monedas",
+    "toast.boss.win":"¡👹 Jefe derrotado! +{r} monedas","toast.mega.win":"¡🐲 MEGA-JEFE derrotado! +{r} monedas",
+    "toast.boss.lose":"El jefe sobrevivió. +{r} monedas por daño","toast.cd":"¡⏳ Enfriamiento no listo!",
+    "toast.maxed":"¡Nivel máximo!","confirm.reset":"¿Borrar TODO el progreso?",
+    "sound.on":"Sonido on","sound.off":"Sonido off","back":"Atrás",
+    "lang.title":"🌐 Idioma","lang.close":"Cerrar"
+  },
+  tr: {
+    "load.title":"PARA KAŞINTISI","load.sub":"tıkla · zengin ol · kaşın","load.txt":"Oyun yükleniyor...",
+    "stat.level":"seviye","stat.coins":"para","stat.cps":"saniyede","stat.pc":"tıklama","stat.pp":"prestij",
+    "panel.buffs":"📺 Bonuslar","panel.games":"🎮 Oyunlar",
+    "tab.upg":"🛠️ Yükseltme","tab.skins":"🎨 Görünüm","tab.ach":"🏆 Başarılar","tab.prest":"⭐ Prestij",
+    "hint":"Paraya tıkla veya <b>Boşluk</b> tuşuna bas",
+    "btn.play":"▶ Oyna","btn.watch":"📺 İzle","btn.cont":"📺 Devam","btn.active":"✅ AKTİF",
+    "btn.wait":"⏳ Bekle","btn.claim":"🎁 Ödülü al","btn.equip":"GİY","btn.equipped":"GİYİLİ",
+    "btn.max":"🏆 MAKS","btn.locked":"🔒 Seviye","btn.prestige":"Yüksel","btn.reset":"⚠️ Tam sıfırla",
+    "b.click.n":"Mega-tık","b.click.d":"×4 tıklama gücü","b.auto.n":"Otomatik güçlendirme","b.auto.d":"×3 otomatik gelir",
+    "b.golden.n":"Altın Çağ","b.golden.d":"TÜM gelire ×2","b.crit.n":"Kritik Vuruş","b.crit.d":"×8 tıklama gücü",
+    "b.jackpot.n":"Büyük İkramiye 1","b.jackpot.d":"+60s otomatik gelir","b.jackpot2.n":"Büyük İkramiye 2","b.jackpot2.d":"+5dk otomatik gelir",
+    "b.jackpot3.n":"Büyük İkramiye 3","b.jackpot3.d":"+1 SAAT otomatik gelir!","b.ads":"📺 {n} reklam",
+    "u.c1.n":"Sağlam Parmak","u.c1.d":"+1 tıklama gücü","u.c2.n":"Çift Tık","u.c2.d":"+6 tıklama gücü",
+    "u.c3.n":"Altın Çekiç","u.c3.d":"+35 tıklama gücü","u.c4.n":"Tanrı Eldiveni","u.c4.d":"+250 tıklama gücü",
+    "u.c5.n":"Kuantum Parmak","u.c5.d":"+2000 tıklama gücü","u.a1.n":"Oto-tıklayıcı","u.a1.d":"+1 para/sn",
+    "u.a2.n":"Çiftlik","u.a2.d":"+9 para/sn","u.a3.n":"Maden","u.a3.d":"+65 para/sn",
+    "u.a4.n":"Uzay İstasyonu","u.a4.d":"+520 para/sn","u.a5.n":"Portal Ağı","u.a5.d":"+4500 para/sn",
+    "u.a6.n":"Tekillik","u.a6.d":"+42000 para/sn","u.m1.n":"Çarpan","u.m1.d":"Tüm gelire ×1.5",
+    "u.m2.n":"Süper Çarpan","u.m2.d":"Tüm gelire ×2",
+    "u.maxinfo":"Maksimum: <b style=\"color:#ffd166\">{m}</b> · 10. seviyeden sonra fiyat artar",
+    "u.grp.click":"👆 Tıklama Gücü","u.grp.auto":"⚡ Otomatik Gelir","u.grp.mult":"✨ Çarpanlar",
+    "u.lvl":"Sv. {n}","u.max":"Sv. {n} / MAKS",
+    "s.coin":"Altın","s.cat":"Kedicik","s.dog":"Köpek","s.frog":"Kurbağa","s.dragon":"Ejderha",
+    "s.alien":"Uzaylı","s.crown":"Taç","s.rainbow":"Gökkuşağı","s.skull":"Kurukafa",
+    "s.diamond":"Elmas","s.galaxy":"Galaksi","s.phoenix":"Anka","s.crystal":"Kristal","s.divine":"İlahi",
+    "s.bonus":"Gelir bonusu: ×{b}",
+    "ach.progress":"Açılan <b style=\"color:#ffd166\">{d}</b> / <b style=\"color:#ffd166\">{t}</b> · bonus: <b style=\"color:#5bff9d\">+{b}%</b> <span style=\"opacity:.5\">(maks 100)</span>",
+    "ach.click1.n":"İlk Adım","ach.click1.d":"1 kez tıkla","ach.click100.n":"Isınma","ach.click100.d":"100 tıkla",
+    "ach.click1k.n":"Nasır","ach.click1k.d":"1.000 tıkla","ach.click10k.n":"Çelik Parmaklar","ach.click10k.d":"10.000 tıkla",
+    "ach.click100k.n":"Makine","ach.click100k.d":"100.000 tıkla",
+    "ach.coin1k.n":"Kumbara","ach.coin1k.d":"1.000 para kazan","ach.coin1m.n":"Zengin","ach.coin1m.d":"1.000.000 para kazan",
+    "ach.coin1b.n":"Milyarder","ach.coin1b.d":"1 milyar para kazan","ach.coin1t.n":"Dünya Sahibi","ach.coin1t.d":"1 trilyon kazan",
+    "ach.coin1q.n":"Uzay Kralı","ach.coin1q.d":"1 katrilyon kazan",
+    "ach.lvl5.n":"Acemi","ach.lvl5.d":"5. seviyeye ulaş","ach.lvl15.n":"Keskin Nişancı","ach.lvl15.d":"15. seviyeye ulaş",
+    "ach.lvl30.n":"Savaşçı","ach.lvl30.d":"30. seviyeye ulaş","ach.lvl50.n":"Komutan","ach.lvl50.d":"50. seviyeye ulaş",
+    "ach.lvl100.n":"Efsane","ach.lvl100.d":"100. seviyeye ulaş",
+    "ach.max1.n":"Maksimum!","ach.max1.d":"Bir yükseltmeyi maksla","ach.max5.n":"Mükemmeliyetçi","ach.max5.d":"5 yükseltme maks",
+    "ach.maxAll.n":"Mutlak","ach.maxAll.d":"TÜM yükseltmeler maks",
+    "ach.mg1.n":"Becerikli","ach.mg1.d":"Ateşte 10 para","ach.mg50.n":"Yakalama Ustası","ach.mg50.d":"Ateşte 50 para",
+    "ach.fast50.n":"Hızlı","ach.fast50.d":"Oyun başına 50 tık","ach.fast100.n":"Kasırga","ach.fast100.d":"Oyun başına 100 tık",
+    "ach.react1.n":"Reaktif","ach.react1.d":"Tepki'de 5 hedef",
+    "ach.boss1.n":"Boss Katili","ach.boss1.d":"Bir boss'u yen","ach.boss10.n":"Avcı","ach.boss10.d":"10 boss yenildi",
+    "ach.megaboss1.n":"Titan Katili","ach.megaboss1.d":"Mega-boss'u yen",
+    "ach.ad1.n":"Reklam İzleyici","ach.ad1.d":"1 reklam izle","ach.ad10.n":"Düzenli İzleyici","ach.ad10.d":"10 reklam izle",
+    "ach.ad25.n":"Reklam Kralı","ach.ad25.d":"25 reklam izle","ach.ad50.n":"Mega İzleyici","ach.ad50.d":"50 reklam izle",
+    "ach.buff1.n":"Hızlanma","ach.buff1.d":"Buff etkinleştir","ach.buff10.n":"Isınma","ach.buff10.d":"10 buff etkinleştirme",
+    "ach.buffAll.n":"Buff Ustası","ach.buffAll.d":"Tüm buff türlerini kullan","ach.jackpot3.n":"Jackpot Ustası","ach.jackpot3.d":"Jackpot 3'ü al",
+    "ach.skin3.n":"Koleksiyoncu","ach.skin3.d":"3 skin aç","ach.skin6.n":"Modacı","ach.skin6.d":"6 skin aç",
+    "ach.skin10.n":"Gardırop","ach.skin10.d":"10 skin aç","ach.skinAll.n":"Hepsi Benim","ach.skinAll.d":"Tüm skinleri aç",
+    "ach.prest1.n":"Yeni Başlangıç","ach.prest1.d":"Prestij yap","ach.prest5.n":"Yükseliş","ach.prest5.d":"5 prestij",
+    "ach.prest10.n":"Yarı Tanrı","ach.prest10.d":"10 prestij","ach.prest25.n":"Tanrı","ach.prest25.d":"25 prestij",
+    "ach.pp10.n":"Puanlı","ach.pp10.d":"10 prestij puanı","ach.pp50.n":"Evren","ach.pp50.d":"50 prestij puanı",
+    "ach.pp100.n":"Sonsuzluk","ach.pp100.d":"100 prestij puanı",
+    "mg.gold.t":"Altın Ateşi","mg.gold.d":"Paraları yakala. Normal = 1, nadir = 5 puan.",
+    "mg.fast.t":"Hızlı Parmaklar","mg.fast.d":"10 saniye tıklama! Kaç tane yapabilirsin.",
+    "mg.react.t":"Tepki","mg.react.d":"8 hedef. Daha hızlı = daha çok puan.",
+    "mg.boss.t":"Uzay Boss'u","mg.boss.d":"15 sn. HP gücünle ölçeklenir. Ödül ×10!",
+    "mg.mega.t":"MEGA-BOSS","mg.mega.d":"12 sn. Muazzam HP. Ödül ×25!",
+    "mg.stats":"🏆 Ateş <b>{a}</b> · Hızlı <b>{b}</b> · Tepki <b>{c}</b><br>Boss <b>{d}</b> · Mega <b>{e}</b>",
+    "mg.score":"Puan","mg.start":"Başla!","mg.fast.hint":"Olabildiğince hızlı tıkla!",
+    "mg.react.hint":"Yeşil hedeflere dokun!","mg.boss.hint":"⏱ Olabildiğince çok hasar ver!","mg.quit":"Çık",
+    "p.title":"Prestij","p.desc":"Para ve yükseltmeleri sıfırla, ama <b>prestij puanı</b> kazan.<br>Her puan <b>×{b}</b> gelir verir.",
+    "p.formula":"Formül: (log₁₀(koşu) − 6)^1.8","p.current":"Mevcut çarpan:","p.after":"Yükselişten sonra:",
+    "p.run":"Bu koşu: <b>{v}</b>","p.gain":"Alacaksın: <b>{n}</b> ⭐","p.cd":"⏳ Bekleme: <b>{t}</b>",
+    "p.need":"1.000.000 gerek","p.reload":"⏳ Bekleme...","p.stats":"Prestij: <b>{a}</b> · Puan: <b>{b}</b>",
+    "ad.label":"REKLAM","ad.title":"Reklam","ad.fallback.t":"Test reklamı",
+    "ad.fallback.d":"Yayınlanan sürümde burada gerçek Yandex reklamı olacak.",
+    "ad.fallback.prog":"Bekle {t}...",
+    "toast.lvlup":"⬆ SEVİYE {n}!","toast.newlvl":"🏅 Yeni seviye: {n}!",
+    "toast.unlock.fast":"💨 «Hızlı Parmaklar» açıldı!","toast.unlock.react":"🎯 «Tepki» açıldı!",
+    "toast.unlock.boss":"⚔️ «Uzay Boss'u» açıldı!","toast.unlock.mega":"🐲 «Mega-boss» açıldı!",
+    "toast.skin":"🎨 «{n}» skini alındı!","toast.ach":"🏆 {n} — açıldı!",
+    "toast.prestige":"⭐ Prestij! +{g} puan · ×{m}",
+    "toast.ad.wait":"📺 Reklam {c}/{r}. Kalan {l}.","toast.ad.done":"{e} {n}! +{v} para",
+    "toast.buff.on":"{e} {n} {d}s boyunca!",
+    "toast.gold.pts":"🎮 {p} puan · +{r} para","toast.gold.no":"🎮 Tek para yok...",
+    "toast.fast":"💨 {p} tık · +{r} para","toast.react":"🎯 Puan: {p} · +{r} para",
+    "toast.boss.win":"👹 Boss yenildi! +{r} para","toast.mega.win":"🐲 MEGA-BOSS yenildi! +{r} para",
+    "toast.boss.lose":"Boss hayatta kaldı. +{r} para hasar için","toast.cd":"⏳ Bekleme hazır değil!",
+    "toast.maxed":"Maksimum seviye!","confirm.reset":"TÜM ilerleme silinsin mi?",
+    "sound.on":"Ses açık","sound.off":"Ses kapalı","back":"Geri",
+    "lang.title":"🌐 Dil","lang.close":"Kapat"
+  },
+  pt: {
+    "load.title":"COCEIRA DE MOEDA","load.sub":"clique · enriqueça · coce","load.txt":"Carregando jogo...",
+    "stat.level":"nível","stat.coins":"moedas","stat.cps":"por seg","stat.pc":"por clique","stat.pp":"prestígio",
+    "panel.buffs":"📺 Bônus","panel.games":"🎮 Jogos",
+    "tab.upg":"🛠️ Melhorias","tab.skins":"🎨 Skins","tab.ach":"🏆 Conquistas","tab.prest":"⭐ Prestígio",
+    "hint":"Clique na moeda ou pressione <b>Espaço</b>",
+    "btn.play":"▶ Jogar","btn.watch":"📺 Assistir","btn.cont":"📺 Continuar","btn.active":"✅ ATIVO",
+    "btn.wait":"⏳ Espere","btn.claim":"🎁 Resgatar","btn.equip":"EQUIPAR","btn.equipped":"EQUIPADO",
+    "btn.max":"🏆 MÁX","btn.locked":"🔒 Nível","btn.prestige":"Ascender","btn.reset":"⚠️ Reset total",
+    "b.click.n":"Mega-clique","b.click.d":"×4 poder de clique","b.auto.n":"Auto-boost","b.auto.d":"×3 renda automática",
+    "b.golden.n":"Era Dourada","b.golden.d":"×2 em TODA a renda","b.crit.n":"Golpe Crítico","b.crit.d":"×8 poder de clique",
+    "b.jackpot.n":"Jackpot 1","b.jackpot.d":"+60s de renda auto","b.jackpot2.n":"Jackpot 2","b.jackpot2.d":"+5min de renda auto",
+    "b.jackpot3.n":"Jackpot 3","b.jackpot3.d":"+1 HORA de renda auto!","b.ads":"📺 {n} anúncios",
+    "u.c1.n":"Dedo Firme","u.c1.d":"+1 poder de clique","u.c2.n":"Clique Duplo","u.c2.d":"+6 poder de clique",
+    "u.c3.n":"Martelo Dourado","u.c3.d":"+35 poder de clique","u.c4.n":"Manopla dos Deuses","u.c4.d":"+250 poder de clique",
+    "u.c5.n":"Dedo Quântico","u.c5.d":"+2000 poder de clique","u.a1.n":"Auto-clique","u.a1.d":"+1 moeda/seg",
+    "u.a2.n":"Fazenda","u.a2.d":"+9 moedas/seg","u.a3.n":"Mina","u.a3.d":"+65 moedas/seg",
+    "u.a4.n":"Estação Espacial","u.a4.d":"+520 moedas/seg","u.a5.n":"Rede de Portais","u.a5.d":"+4500 moedas/seg",
+    "u.a6.n":"Singularidade","u.a6.d":"+42000 moedas/seg","u.m1.n":"Multiplicador","u.m1.d":"×1.5 toda a renda",
+    "u.m2.n":"Super Multiplicador","u.m2.d":"×2 toda a renda",
+    "u.maxinfo":"Máximo: <b style=\"color:#ffd166\">{m}</b> · a partir do nível 10 o preço cresce",
+    "u.grp.click":"👆 Poder de Clique","u.grp.auto":"⚡ Renda Automática","u.grp.mult":"✨ Multiplicadores",
+    "u.lvl":"Nv. {n}","u.max":"Nv. {n} / MÁX",
+    "s.coin":"Dourada","s.cat":"Gatinho","s.dog":"Cachorrinho","s.frog":"Sapinho","s.dragon":"Dragão",
+    "s.alien":"Alienígena","s.crown":"Coroa","s.rainbow":"Arco-íris","s.skull":"Caveira",
+    "s.diamond":"Diamante","s.galaxy":"Galáxia","s.phoenix":"Fênix","s.crystal":"Cristal","s.divine":"Divina",
+    "s.bonus":"Bônus de renda: ×{b}",
+    "ach.progress":"Desbloqueados <b style=\"color:#ffd166\">{d}</b> de <b style=\"color:#ffd166\">{t}</b> · bônus: <b style=\"color:#5bff9d\">+{b}%</b> <span style=\"opacity:.5\">(máx 100)</span>",
+    "ach.click1.n":"Primeiro Passo","ach.click1.d":"Faça 1 clique","ach.click100.n":"Aquecimento","ach.click100.d":"Faça 100 cliques",
+    "ach.click1k.n":"Bolha","ach.click1k.d":"Faça 1.000 cliques","ach.click10k.n":"Dedos de Aço","ach.click10k.d":"Faça 10.000 cliques",
+    "ach.click100k.n":"Máquina","ach.click100k.d":"Faça 100.000 cliques",
+    "ach.coin1k.n":"Cofrinho","ach.coin1k.d":"Ganhe 1.000 moedas","ach.coin1m.n":"Rico","ach.coin1m.d":"Ganhe 1.000.000 moedas",
+    "ach.coin1b.n":"Bilionário","ach.coin1b.d":"Ganhe 1 bi de moedas","ach.coin1t.n":"Dono do Mundo","ach.coin1t.d":"Ganhe 1 tri",
+    "ach.coin1q.n":"Magnata Espacial","ach.coin1q.d":"Ganhe 1 quatrilhão",
+    "ach.lvl5.n":"Novato","ach.lvl5.d":"Alcance o nível 5","ach.lvl15.n":"Sniper","ach.lvl15.d":"Alcance o nível 15",
+    "ach.lvl30.n":"Guerreiro","ach.lvl30.d":"Alcance o nível 30","ach.lvl50.n":"Comandante","ach.lvl50.d":"Alcance o nível 50",
+    "ach.lvl100.n":"Lenda","ach.lvl100.d":"Alcance o nível 100",
+    "ach.max1.n":"Máximo!","ach.max1.d":"Maximize uma melhoria","ach.max5.n":"Perfeccionista","ach.max5.d":"5 melhorias no máx",
+    "ach.maxAll.n":"Absoluto","ach.maxAll.d":"TODAS as melhorias no máx",
+    "ach.mg1.n":"Habilidoso","ach.mg1.d":"10 moedas na febre","ach.mg50.n":"Mestre","ach.mg50.d":"50 moedas na febre",
+    "ach.fast50.n":"Veloz","ach.fast50.d":"50 cliques por jogo","ach.fast100.n":"Furacão","ach.fast100.d":"100 cliques por jogo",
+    "ach.react1.n":"Reativo","ach.react1.d":"5 alvos em Reação",
+    "ach.boss1.n":"Matador de Boss","ach.boss1.d":"Derrote um boss","ach.boss10.n":"Caçador","ach.boss10.d":"10 bosses derrotados",
+    "ach.megaboss1.n":"Matador de Titãs","ach.megaboss1.d":"Derrote o Mega-boss",
+    "ach.ad1.n":"Espectador","ach.ad1.d":"Assista 1 anúncio","ach.ad10.n":"Espectador Frequente","ach.ad10.d":"Assista 10 anúncios",
+    "ach.ad25.n":"Rei dos Anúncios","ach.ad25.d":"Assista 25 anúncios","ach.ad50.n":"Mega Espectador","ach.ad50.d":"Assista 50 anúncios",
+    "ach.buff1.n":"Impulso","ach.buff1.d":"Ative um buff","ach.buff10.n":"Aquecimento","ach.buff10.d":"10 ativações de buff",
+    "ach.buffAll.n":"Mestre dos Buffs","ach.buffAll.d":"Use todos os buffs","ach.jackpot3.n":"Mestre do Jackpot","ach.jackpot3.d":"Consiga Jackpot 3",
+    "ach.skin3.n":"Colecionador","ach.skin3.d":"Desbloqueie 3 skins","ach.skin6.n":"Fashionista","ach.skin6.d":"Desbloqueie 6 skins",
+    "ach.skin10.n":"Guarda-roupa","ach.skin10.d":"Desbloqueie 10 skins","ach.skinAll.n":"Tudo Meu","ach.skinAll.d":"Desbloqueie todas as skins",
+    "ach.prest1.n":"Novo Começo","ach.prest1.d":"Faça prestígio","ach.prest5.n":"Ascensão","ach.prest5.d":"5 prestígios",
+    "ach.prest10.n":"Semideus","ach.prest10.d":"10 prestígios","ach.prest25.n":"Divindade","ach.prest25.d":"25 prestígios",
+    "ach.pp10.n":"Pontudo","ach.pp10.d":"10 pontos de prestígio","ach.pp50.n":"Universo","ach.pp50.d":"50 pontos",
+    "ach.pp100.n":"Infinito","ach.pp100.d":"100 pontos",
+    "mg.gold.t":"Febre do Ouro","mg.gold.d":"Pegue moedas. Normal = 1, rara = 5 pontos.",
+    "mg.fast.t":"Dedos Rápidos","mg.fast.d":"10 segundos de cliques! Quantos consegue.",
+    "mg.react.t":"Reação","mg.react.d":"8 alvos. Mais rápido = mais pontos.",
+    "mg.boss.t":"Boss Espacial","mg.boss.d":"15 seg. HP escala com seu poder. Recompensa ×10!",
+    "mg.mega.t":"MEGA-BOSS","mg.mega.d":"12 seg. HP enorme. Recompensa ×25!",
+    "mg.stats":"🏆 Febre <b>{a}</b> · Rápido <b>{b}</b> · Reação <b>{c}</b><br>Bosses <b>{d}</b> · Mega <b>{e}</b>",
+    "mg.score":"Pontos","mg.start":"Vai!","mg.fast.hint":"Clique o mais rápido possível!",
+    "mg.react.hint":"Toque nos alvos verdes!","mg.boss.hint":"⏱ Cause o máximo de dano!","mg.quit":"Sair",
+    "p.title":"Prestígio","p.desc":"Resete moedas e melhorias, mas ganhe <b>pontos de prestígio</b>.<br>Cada ponto dá <b>×{b}</b> de renda.",
+    "p.formula":"Fórmula: (log₁₀(run) − 6)^1.8","p.current":"Multiplicador atual:","p.after":"Após ascensão:",
+    "p.run":"Nesta run: <b>{v}</b>","p.gain":"Você receberá: <b>{n}</b> ⭐","p.cd":"⏳ Cooldown: <b>{t}</b>",
+    "p.need":"Precisa de 1.000.000","p.reload":"⏳ Cooldown...","p.stats":"Prestígios: <b>{a}</b> · Pontos: <b>{b}</b>",
+    "ad.label":"ANÚNCIO","ad.title":"Publicidade","ad.fallback.t":"Anúncio de teste",
+    "ad.fallback.d":"Na versão publicada haverá um anúncio real do Yandex aqui.",
+    "ad.fallback.prog":"Espere {t}...",
+    "toast.lvlup":"⬆ NÍVEL {n}!","toast.newlvl":"🏅 Novo nível: {n}!",
+    "toast.unlock.fast":"💨 «Dedos Rápidos» desbloqueado!","toast.unlock.react":"🎯 «Reação» desbloqueado!",
+    "toast.unlock.boss":"⚔️ «Boss Espacial» desbloqueado!","toast.unlock.mega":"🐲 «Mega-boss» desbloqueado!",
+    "toast.skin":"🎨 Skin «{n}» comprada!","toast.ach":"🏆 {n} — desbloqueada!",
+    "toast.prestige":"⭐ Prestígio! +{g} pontos · ×{m}",
+    "toast.ad.wait":"📺 Anúncio {c}/{r}. Faltam {l}.","toast.ad.done":"{e} {n}! +{v} moedas",
+    "toast.buff.on":"{e} {n} por {d}s!",
+    "toast.gold.pts":"🎮 {p} pontos · +{r} moedas","toast.gold.no":"🎮 Nenhuma moeda...",
+    "toast.fast":"💨 {p} cliques · +{r} moedas","toast.react":"🎯 Pontos: {p} · +{r} moedas",
+    "toast.boss.win":"👹 Boss derrotado! +{r} moedas","toast.mega.win":"🐲 MEGA-BOSS derrotado! +{r} moedas",
+    "toast.boss.lose":"Boss sobreviveu. +{r} moedas por dano","toast.cd":"⏳ Cooldown não pronto!",
+    "toast.maxed":"Nível máximo!","confirm.reset":"Apagar TODO o progresso?",
+    "sound.on":"Som on","sound.off":"Som off","back":"Voltar",
+    "lang.title":"🌐 Idioma","lang.close":"Fechar"
+  },
+  vi: {
+    "load.title":"NGỨA XU","load.sub":"nhấn · giàu · gãi","load.txt":"Đang tải game...",
+    "stat.level":"cấp","stat.coins":"xu","stat.cps":"mỗi giây","stat.pc":"mỗi click","stat.pp":"uy tín",
+    "panel.buffs":"📺 Buff","panel.games":"🎮 Trò chơi",
+    "tab.upg":"🛠️ Nâng cấp","tab.skins":"🎨 Skin","tab.ach":"🏆 Thành tích","tab.prest":"⭐ Uy tín",
+    "hint":"Nhấn vào xu hoặc phím <b>Space</b>",
+    "btn.play":"▶ Chơi","btn.watch":"📺 Xem","btn.cont":"📺 Tiếp tục","btn.active":"✅ ĐANG BẬT",
+    "btn.wait":"⏳ Chờ","btn.claim":"🎁 Nhận thưởng","btn.equip":"MẶC","btn.equipped":"ĐÃ MẶC",
+    "btn.max":"🏆 TỐI ĐA","btn.locked":"🔒 Cấp","btn.prestige":"Thăng thiên","btn.reset":"⚠️ Xóa toàn bộ",
+    "b.click.n":"Siêu click","b.click.d":"×4 sức mạnh click","b.auto.n":"Tự tăng","b.auto.d":"×3 thu nhập tự động",
+    "b.golden.n":"Thời đại vàng","b.golden.d":"×2 MỌI thu nhập","b.crit.n":"Chí mạng","b.crit.d":"×8 sức mạnh click",
+    "b.jackpot.n":"Jackpot 1","b.jackpot.d":"+60s thu nhập tự động","b.jackpot2.n":"Jackpot 2","b.jackpot2.d":"+5 phút thu nhập",
+    "b.jackpot3.n":"Jackpot 3","b.jackpot3.d":"+1 GIỜ thu nhập tự động!","b.ads":"📺 {n} quảng cáo",
+    "u.c1.n":"Ngón tay chắc","u.c1.d":"+1 sức mạnh click","u.c2.n":"Click đôi","u.c2.d":"+6 sức mạnh click",
+    "u.c3.n":"Búa vàng","u.c3.d":"+35 sức mạnh click","u.c4.n":"Găng tay thần","u.c4.d":"+250 sức mạnh click",
+    "u.c5.n":"Ngón tay lượng tử","u.c5.d":"+2000 sức mạnh click","u.a1.n":"Tự động click","u.a1.d":"+1 xu/giây",
+    "u.a2.n":"Nông trại","u.a2.d":"+9 xu/giây","u.a3.n":"Mỏ","u.a3.d":"+65 xu/giây",
+    "u.a4.n":"Trạm không gian","u.a4.d":"+520 xu/giây","u.a5.n":"Mạng cổng","u.a5.d":"+4500 xu/giây",
+    "u.a6.n":"Điểm kỳ dị","u.a6.d":"+42000 xu/giây","u.m1.n":"Hệ số","u.m1.d":"×1.5 mọi thu nhập",
+    "u.m2.n":"Siêu hệ số","u.m2.d":"×2 mọi thu nhập",
+    "u.maxinfo":"Tối đa: <b style=\"color:#ffd166\">{m}</b> · từ cấp 10 giá tăng",
+    "u.grp.click":"👆 Sức mạnh click","u.grp.auto":"⚡ Thu nhập tự động","u.grp.mult":"✨ Hệ số",
+    "u.lvl":"Cấp {n}","u.max":"Cấp {n} / TỐI ĐA",
+    "s.coin":"Vàng","s.cat":"Mèo con","s.dog":"Cún con","s.frog":"Ếch","s.dragon":"Rồng",
+    "s.alien":"Người ngoài hành tinh","s.crown":"Vương miện","s.rainbow":"Cầu vồng","s.skull":"Đầu lâu",
+    "s.diamond":"Kim cương","s.galaxy":"Thiên hà","s.phoenix":"Phượng hoàng","s.crystal":"Pha lê","s.divine":"Thần thánh",
+    "s.bonus":"Thưởng thu nhập: ×{b}",
+    "ach.progress":"Đã mở <b style=\"color:#ffd166\">{d}</b> / <b style=\"color:#ffd166\">{t}</b> · thưởng: <b style=\"color:#5bff9d\">+{b}%</b> <span style=\"opacity:.5\">(tối đa 100)</span>",
+    "ach.click1.n":"Bước đầu","ach.click1.d":"Click 1 lần","ach.click100.n":"Khởi động","ach.click100.d":"Click 100 lần",
+    "ach.click1k.n":"Phồng tay","ach.click1k.d":"Click 1.000 lần","ach.click10k.n":"Ngón tay thép","ach.click10k.d":"Click 10.000 lần",
+    "ach.click100k.n":"Cỗ máy","ach.click100k.d":"Click 100.000 lần",
+    "ach.coin1k.n":"Heo đất","ach.coin1k.d":"Kiếm 1.000 xu","ach.coin1m.n":"Giàu có","ach.coin1m.d":"Kiếm 1.000.000 xu",
+    "ach.coin1b.n":"Tỷ phú","ach.coin1b.d":"Kiếm 1 tỷ xu","ach.coin1t.n":"Chủ thế giới","ach.coin1t.d":"Kiếm 1 nghìn tỷ",
+    "ach.coin1q.n":"Trùm vũ trụ","ach.coin1q.d":"Kiếm 1 triệu tỷ",
+    "ach.lvl5.n":"Tân binh","ach.lvl5.d":"Đạt cấp 5","ach.lvl15.n":"Bắn tỉa","ach.lvl15.d":"Đạt cấp 15",
+    "ach.lvl30.n":"Chiến binh","ach.lvl30.d":"Đạt cấp 30","ach.lvl50.n":"Chỉ huy","ach.lvl50.d":"Đạt cấp 50",
+    "ach.lvl100.n":"Huyền thoại","ach.lvl100.d":"Đạt cấp 100",
+    "ach.max1.n":"Tối đa!","ach.max1.d":"Nâng cấp tối đa","ach.max5.n":"Cầu toàn","ach.max5.d":"5 nâng cấp tối đa",
+    "ach.maxAll.n":"Tuyệt đối","ach.maxAll.d":"TẤT CẢ nâng cấp tối đa",
+    "ach.mg1.n":"Khéo léo","ach.mg1.d":"10 xu trong cơn sốt","ach.mg50.n":"Bậc thầy","ach.mg50.d":"50 xu trong cơn sốt",
+    "ach.fast50.n":"Nhanh nhẹn","ach.fast50.d":"50 click mỗi ván","ach.fast100.n":"Bão tố","ach.fast100.d":"100 click mỗi ván",
+    "ach.react1.n":"Phản xạ","ach.react1.d":"5 mục tiêu trong Phản xạ",
+    "ach.boss1.n":"Sát boss","ach.boss1.d":"Đánh bại một boss","ach.boss10.n":"Thợ săn","ach.boss10.d":"Đánh bại 10 boss",
+    "ach.megaboss1.n":"Sát titan","ach.megaboss1.d":"Đánh bại Mega-boss",
+    "ach.ad1.n":"Người xem","ach.ad1.d":"Xem 1 quảng cáo","ach.ad10.n":"Khán giả thường xuyên","ach.ad10.d":"Xem 10 quảng cáo",
+    "ach.ad25.n":"Vua quảng cáo","ach.ad25.d":"Xem 25 quảng cáo","ach.ad50.n":"Siêu khán giả","ach.ad50.d":"Xem 50 quảng cáo",
+    "ach.buff1.n":"Tăng tốc","ach.buff1.d":"Kích hoạt buff","ach.buff10.n":"Khởi động","ach.buff10.d":"10 lần kích hoạt buff",
+    "ach.buffAll.n":"Bậc thầy buff","ach.buffAll.d":"Dùng mọi loại buff","ach.jackpot3.n":"Bậc thầy Jackpot","ach.jackpot3.d":"Nhận Jackpot 3",
+    "ach.skin3.n":"Nhà sưu tầm","ach.skin3.d":"Mở 3 skin","ach.skin6.n":"Thời trang","ach.skin6.d":"Mở 6 skin",
+    "ach.skin10.n":"Tủ đồ","ach.skin10.d":"Mở 10 skin","ach.skinAll.n":"Tất cả của tôi","ach.skinAll.d":"Mở mọi skin",
+    "ach.prest1.n":"Khởi đầu mới","ach.prest1.d":"Thực hiện uy tín","ach.prest5.n":"Thăng thiên","ach.prest5.d":"5 uy tín",
+    "ach.prest10.n":"Á thần","ach.prest10.d":"10 uy tín","ach.prest25.n":"Thần linh","ach.prest25.d":"25 uy tín",
+    "ach.pp10.n":"Điểm","ach.pp10.d":"10 điểm uy tín","ach.pp50.n":"Vũ trụ","ach.pp50.d":"50 điểm uy tín",
+    "ach.pp100.n":"Vô cực","ach.pp100.d":"100 điểm uy tín",
+    "mg.gold.t":"Cơn sốt vàng","mg.gold.d":"Bắt xu. Thường = 1, hiếm = 5 điểm.",
+    "mg.fast.t":"Ngón tay nhanh","mg.fast.d":"10 giây click! Bạn làm được bao nhiêu.",
+    "mg.react.t":"Phản xạ","mg.react.d":"8 mục tiêu. Nhanh hơn = nhiều điểm hơn.",
+    "mg.boss.t":"Boss không gian","mg.boss.d":"15 giây. HP tỉ lệ với sức mạnh. Thưởng ×10!",
+    "mg.mega.t":"MEGA-BOSS","mg.mega.d":"12 giây. HP khổng lồ. Thưởng ×25!",
+    "mg.stats":"🏆 Sốt <b>{a}</b> · Nhanh <b>{b}</b> · Phản xạ <b>{c}</b><br>Boss <b>{d}</b> · Mega <b>{e}</b>",
+    "mg.score":"Điểm","mg.start":"Chạy!","mg.fast.hint":"Click nhanh nhất có thể!",
+    "mg.react.hint":"Nhấn mục tiêu xanh!","mg.boss.hint":"⏱ Gây sát thương tối đa!","mg.quit":"Thoát",
+    "p.title":"Uy tín","p.desc":"Đặt lại xu và nâng cấp, nhưng nhận <b>điểm uy tín</b>.<br>Mỗi điểm cho <b>×{b}</b> thu nhập.",
+    "p.formula":"Công thức: (log₁₀(run) − 6)^1.8","p.current":"Hệ số hiện tại:","p.after":"Sau thăng thiên:",
+    "p.run":"Ván này: <b>{v}</b>","p.gain":"Bạn sẽ nhận: <b>{n}</b> ⭐","p.cd":"⏳ Chờ: <b>{t}</b>",
+    "p.need":"Cần 1.000.000","p.reload":"⏳ Đang chờ...","p.stats":"Uy tín: <b>{a}</b> · Điểm: <b>{b}</b>",
+    "ad.label":"QUẢNG CÁO","ad.title":"Quảng cáo","ad.fallback.t":"Quảng cáo thử",
+    "ad.fallback.d":"Trong bản phát hành sẽ có quảng cáo Yandex thật ở đây.",
+    "ad.fallback.prog":"Chờ {t}...",
+    "toast.lvlup":"⬆ CẤP {n}!","toast.newlvl":"🏅 Cấp mới: {n}!",
+    "toast.unlock.fast":"💨 Đã mở «Ngón tay nhanh»!","toast.unlock.react":"🎯 Đã mở «Phản xạ»!",
+    "toast.unlock.boss":"⚔️ Đã mở «Boss không gian»!","toast.unlock.mega":"🐲 Đã mở «Mega-boss»!",
+    "toast.skin":"🎨 Đã mua skin «{n}»!","toast.ach":"🏆 {n} — đã mở!",
+    "toast.prestige":"⭐ Uy tín! +{g} điểm · ×{m}",
+    "toast.ad.wait":"📺 Quảng cáo {c}/{r}. Còn {l}.","toast.ad.done":"{e} {n}! +{v} xu",
+    "toast.buff.on":"{e} {n} trong {d}s!",
+    "toast.gold.pts":"🎮 {p} điểm · +{r} xu","toast.gold.no":"🎮 Không được xu nào...",
+    "toast.fast":"💨 {p} click · +{r} xu","toast.react":"🎯 Điểm: {p} · +{r} xu",
+    "toast.boss.win":"👹 Đã hạ boss! +{r} xu","toast.mega.win":"🐲 Đã hạ MEGA-BOSS! +{r} xu",
+    "toast.boss.lose":"Boss sống sót. +{r} xu cho sát thương","toast.cd":"⏳ Chưa hồi!",
+    "toast.maxed":"Cấp tối đa!","confirm.reset":"Xóa TOÀN BỘ tiến trình?",
+    "sound.on":"Bật âm","sound.off":"Tắt âm","back":"Quay lại",
+    "lang.title":"🌐 Ngôn ngữ","lang.close":"Đóng"
+  }
+};
+
+const FALLBACK_LANG = 'ru';
+const SUPPORTED_LANGS = ['ru','en','es','tr','pt','vi'];
+let currentLang = FALLBACK_LANG;
+
+function detectLang(){
+  try {
+    if (typeof YaGames !== 'undefined' && window.ysdk && ysdk.environment && ysdk.environment.i18n){
+      const l = ysdk.environment.i18n.lang;
+      if (l && SUPPORTED_LANGS.includes(l)) return l;
+    }
+  } catch(e){}
+  try {
+    const saved = localStorage.getItem('monetny_lang');
+    if (saved && SUPPORTED_LANGS.includes(saved)) return saved;
+  } catch(e){}
+  const nav = (navigator.language || navigator.userLanguage || 'ru').toLowerCase();
+  const short = nav.split('-')[0];
+  if (SUPPORTED_LANGS.includes(short)) return short;
+  return FALLBACK_LANG;
+}
+
+function setLang(l){
+  if (!SUPPORTED_LANGS.includes(l)) l = FALLBACK_LANG;
+  currentLang = l;
+  try { localStorage.setItem('monetny_lang', l); } catch(e){}
+  document.documentElement.lang = l;
+}
+
+function t(key, params){
+  const dict = I18N[currentLang] || I18N[FALLBACK_LANG];
+  let s = dict[key];
+  if (s === undefined) s = I18N[FALLBACK_LANG][key];
+  if (s === undefined) return key;
+  if (params){
+    s = s.replace(/\{(\w+)\}/g, (m, k) => (params[k] !== undefined ? params[k] : m));
+  }
+  return s;
+}
+
+function getLangList(){
+  return [
+    { code:'ru', label:'Русский',    flag:'🇷🇺' },
+    { code:'en', label:'English',    flag:'🇬🇧' },
+    { code:'es', label:'Español',    flag:'🇪🇸' },
+    { code:'tr', label:'Türkçe',     flag:'🇹🇷' },
+    { code:'pt', label:'Português',  flag:'🇧🇷' },
+    { code:'vi', label:'Tiếng Việt', flag:'🇻🇳' },
+  ];
+}
+
+function applyLangToStaticUI(){
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    el.textContent = t(el.dataset.i18n);
+  });
+  document.querySelectorAll('[data-i18n-html]').forEach(el => {
+    el.innerHTML = t(el.dataset.i18nHtml);
+  });
+  const loader = document.getElementById('loader');
+  if(loader){
+    const tt = loader.querySelector('.title');   if(tt) tt.textContent = t('load.title');
+    const ss = loader.querySelector('.subtitle');if(ss) ss.textContent = t('load.sub');
+    const tx = loader.querySelector('.txt');     if(tx) tx.textContent = t('load.txt');
+  }
+  const lb = document.getElementById('langBtn');
+  if(lb){
+    const l = getLangList().find(x => x.code === currentLang);
+    if(l){
+      lb.querySelector('.lang-flag').textContent = l.flag;
+      lb.querySelector('.lang-code').textContent = l.code.toUpperCase();
+    }
+  }
+  const sb = document.getElementById('soundBtn');
+  if(sb) sb.title = state.sound ? t('sound.on') : t('sound.off');
+  const lt = document.getElementById('langTitle');
+  if(lt) lt.textContent = t('lang.title');
+  const lc = document.getElementById('langClose');
+  if(lc) lc.textContent = t('lang.close');
+}
+
+function openLangPicker(){
+  const ov = document.getElementById('langOverlay');
+  const list = document.getElementById('langList');
+  if(!ov || !list) return;
+  list.innerHTML = '';
+  for(const l of getLangList()){
+    const btn = document.createElement('button');
+    btn.className = 'lang-item' + (l.code === currentLang ? ' active' : '');
+    btn.innerHTML = `<span class="lang-flag">${l.flag}</span><span>${l.label}</span>${l.code === currentLang ? '<span class="lang-check">✓</span>' : ''}`;
+    btn.addEventListener('click', ()=>{
+      setLang(l.code);
+      applyLangToStaticUI();
+      renderTab(true);
+      renderBuffsPanel();
+      renderGamesPanel();
+      updateHUD();
+      document.getElementById('langOverlay').hidden = true;
+      beep(780, 0.08, 'sine', 0.04);
+    });
+    list.appendChild(btn);
+  }
+  ov.hidden = false;
+}
+
+/* ============================================================
+   ОСНОВНОЙ КОД ИГРЫ
+   ============================================================ */
+let ysdk = null;
+let yPlayer = null;
+let sdkReady = false;
+let audioPaused = false;
+
+async function initYandexSDK(){
+  setLang(detectLang());
+  applyLangToStaticUI();
+  try {
+    if (typeof YaGames === 'undefined') { console.log('[SDK] YaGames не найден'); return; }
+    ysdk = await YaGames.init();
+    sdkReady = true;
+    try {
+      if (ysdk.environment && ysdk.environment.i18n) {
+        const lang = ysdk.environment.i18n.lang || 'ru';
+        if (SUPPORTED_LANGS.includes(lang) && !localStorage.getItem('monetny_lang')) {
+          setLang(lang);
+          applyLangToStaticUI();
+        }
+      }
+    } catch(e){}
+    try {
+      yPlayer = await ysdk.getPlayer({ scopes: false });
+    } catch(e){ console.log('[SDK] Игрок не авторизован'); }
+    if (yPlayer) {
+      try {
+        const data = await yPlayer.getData(['save_v2']);
+        if (data && data.save_v2 && typeof data.save_v2 === 'object') {
+          applySaveData(data.save_v2);
+        }
+      } catch(e){}
+    }
+    try { ysdk.features.LoadingAPI.ready(); } catch(e){}
+  } catch(err){ console.log('[SDK] Ошибка:', err); }
+}
+
+function showFullscreenAd(callback){
+  if (!sdkReady || !ysdk) { if (callback) callback(); return; }
+  try {
+    ysdk.adv.showFullscreenAdv({
+      callbacks: {
+        onClose: () => { if (callback) callback(); },
+        onError: () => { if (callback) callback(); }
+      }
+    });
+  } catch(e) { if (callback) callback(); }
+}
+
+function showRewardedAd(onReward, onClose){
+  if (!sdkReady || !ysdk) { openFallbackAd(onReward, onClose); return; }
+  try {
+    ysdk.adv.showRewardedVideo({
+      callbacks: {
+        onOpen: () => { pauseAudio(true); },
+        onRewarded: () => { try { onReward(); } catch(e){} },
+        onClose: () => { pauseAudio(false); if (onClose) onClose(); },
+        onError: () => { pauseAudio(false); if (onClose) onClose(); }
+      }
+    });
+  } catch(e) { if (onClose) onClose(); }
+}
+
+function openFallbackAd(onReward, onClose){
+  const overlay = document.getElementById('adOverlay');
+  const claim = document.getElementById('adClaim');
+  const title = document.getElementById('adTitle');
+  const desc = document.getElementById('adDesc');
+  const emoji = document.getElementById('adEmoji');
+  const prog = document.getElementById('adProgressInfo');
+  title.textContent = t('ad.fallback.t');
+  emoji.textContent = '🎁';
+  desc.textContent = t('ad.fallback.d');
+  prog.hidden = true;
+  overlay.hidden = false;
+  claim.disabled = true;
+  let tt = 3;
+  claim.textContent = t('ad.fallback.prog', {t: tt});
+  const intv = setInterval(()=>{
+    tt--;
+    claim.textContent = t('ad.fallback.prog', {t: tt});
+    if (tt <= 0) {
+      clearInterval(intv);
+      claim.disabled = false;
+      claim.textContent = t('btn.claim');
+      beep(880, 0.1, 'sine', 0.04);
+    }
+  }, 1000);
+  const handler = () => {
+    claim.removeEventListener('click', handler);
+    overlay.hidden = true;
+    try { onReward(); } catch(e){}
+    if (onClose) onClose();
+  };
+  claim.addEventListener('click', handler);
+}
+
+function pauseAudio(pause){
+  audioPaused = !!pause;
+  try {
+    if (audioCtx) {
+      if (pause && audioCtx.state === 'running') audioCtx.suspend();
+      else if (!pause && audioCtx.state === 'suspended') audioCtx.resume();
+    }
+  } catch(e){}
+}
+
+const MAX_LEVEL = 20;
+const MG_COOLDOWN = 60, MG2_COOLDOWN = 45, MG3_COOLDOWN = 90, MG4_COOLDOWN = 120, MG5_COOLDOWN = 180;
+const PRESTIGE_COOLDOWN = 5 * 60 * 1000;
+const PRESTIGE_BASE = 1.18;
+const LOCAL_SAVE_KEY = 'monetny_zud_save_v2';
+
+const BUFFS = {
+  click:    {id:'click',    emoji:'💥', mult:4, type:'click',   duration:90,   cd:180,  color:'#ff8a3a', adsRequired:1,  adSeconds:0},
+  auto:     {id:'auto',     emoji:'🚀', mult:3, type:'auto',    duration:90,   cd:180,  color:'#3a9bff', adsRequired:1,  adSeconds:0},
+  golden:   {id:'golden',   emoji:'✨', mult:2, type:'all',     duration:120,  cd:420,  color:'#ffd166', adsRequired:2,  adSeconds:0},
+  crit:     {id:'crit',     emoji:'⚡', mult:8, type:'click',   duration:45,   cd:240,  color:'#ff2266', adsRequired:2,  adSeconds:0},
+  jackpot:  {id:'jackpot',  emoji:'💎', mult:1, type:'instant', duration:0,    cd:300,  color:'#a06bff', adsRequired:1,  adSeconds:60},
+  jackpot2: {id:'jackpot2', emoji:'🎰', mult:1, type:'instant', duration:0,    cd:900,  color:'#ff44dd', adsRequired:3,  adSeconds:300},
+  jackpot3: {id:'jackpot3', emoji:'👑', mult:1, type:'instant', duration:0,    cd:3600, color:'#ffaa00', adsRequired:10, adSeconds:3600},
+};
+
+const UPGRADES = [
+  {id:'c1', icon:'👆', baseCost:25,        mult:1.18, type:'click', value:1},
+  {id:'c2', icon:'✌️', baseCost:500,       mult:1.20, type:'click', value:6},
+  {id:'c3', icon:'🔨', baseCost:12000,     mult:1.24, type:'click', value:35},
+  {id:'c4', icon:'🧤', baseCost:500000,    mult:1.30, type:'click', value:250},
+  {id:'c5', icon:'🌀', baseCost:50000000,  mult:1.40, type:'click', value:2000},
+  {id:'a1', icon:'🤖', baseCost:100,       mult:1.18, type:'auto', value:1},
+  {id:'a2', icon:'🏭', baseCost:1800,      mult:1.20, type:'auto', value:9},
+  {id:'a3', icon:'⛏️', baseCost:35000,     mult:1.25, type:'auto', value:65},
+  {id:'a4', icon:'🚀', baseCost:1000000,   mult:1.30, type:'auto', value:520},
+  {id:'a5', icon:'🌐', baseCost:30000000,  mult:1.35, type:'auto', value:4500},
+  {id:'a6', icon:'🕳️', baseCost:500000000, mult:1.42, type:'auto', value:42000},
+  {id:'m1', icon:'✨', baseCost:2000000,   mult:4.5,  type:'mult',  value:1.5},
+  {id:'m2', icon:'💫', baseCost:200000000, mult:6.0,  type:'mult',  value:2},
+];
+
+const SKINS = [
+  {id:'coin',   emoji:'💰', cost:0,                 bonus:1.00,
+   bg:'radial-gradient(circle at 32% 28%, #fff3b0 0%, #ffd83d 18%, #ffb300 42%, #c47c00 78%, #8a5700 100%)',
+   edge:'linear-gradient(180deg, #f0c020 0%, #d4a017 15%, #a87d00 50%, #d4a017 85%, #6b5000 100%)',
+   glow:'0 0 40px rgba(255,200,60,.55)', glowColor:'rgba(255,200,60,.55)'},
+  {id:'cat',    emoji:'🐱', cost:25000,             bonus:1.05,
+   bg:'radial-gradient(circle at 32% 28%, #e0d8ff 0%, #a89ce0 25%, #6a5acd 65%, #3a2f80 100%)',
+   edge:'linear-gradient(180deg, #b0a4e8 0%, #8a7ad0 15%, #6a5acd 50%, #483d8b 85%, #241a55 100%)',
+   glow:'0 0 40px rgba(140,120,255,.7)', glowColor:'rgba(140,120,255,.7)'},
+  {id:'dog',    emoji:'🐶', cost:500000,            bonus:1.10,
+   bg:'radial-gradient(circle at 32% 28%, #f5dcb8 0%, #d2a679 35%, #8b5a2b 75%, #4a2510 100%)',
+   edge:'linear-gradient(180deg, #d2a679 0%, #b88f5c 15%, #8b5a2b 50%, #6b3e1a 85%, #2a1308 100%)',
+   glow:'0 0 40px rgba(210,166,121,.7)', glowColor:'rgba(210,166,121,.7)'},
+  {id:'frog',   emoji:'🐸', cost:10000000,          bonus:1.15,
+   bg:'radial-gradient(circle at 32% 28%, #d8ffc8 0%, #8dffb0 25%, #2ecc70 65%, #0a4a20 100%)',
+   edge:'linear-gradient(180deg, #8dffb0 0%, #4ee082 15%, #17b84a 50%, #0a6e2c 85%, #033a15 100%)',
+   glow:'0 0 40px rgba(60,255,120,.7)', glowColor:'rgba(60,255,120,.7)'},
+  {id:'dragon', emoji:'🐉', cost:200000000,         bonus:1.25,
+   bg:'radial-gradient(circle at 32% 28%, #ffd8b0 0%, #ff9a30 25%, #cc3300 70%, #4a1000 100%)',
+   edge:'linear-gradient(180deg, #ffb060 0%, #ff7b00 15%, #cc3300 50%, #661a00 85%, #2a0800 100%)',
+   glow:'0 0 40px rgba(255,100,0,.8)', glowColor:'rgba(255,100,0,.8)'},
+  {id:'alien',  emoji:'👽', cost:5000000000,        bonus:1.35,
+   bg:'radial-gradient(circle at 32% 28%, #e8fff0 0%, #a0ffc0 25%, #3ac078 65%, #0e3a20 100%)',
+   edge:'linear-gradient(180deg, #a0ffc0 0%, #55e090 15%, #2a9d5c 50%, #0e4a2a 85%, #041f10 100%)',
+   glow:'0 0 40px rgba(125,255,176,.8)', glowColor:'rgba(125,255,176,.8)'},
+  {id:'crown',  emoji:'👑', cost:100000000000,      bonus:1.50,
+   bg:'radial-gradient(circle at 32% 28%, #ffffff 0%, #e0e0e0 30%, #909090 70%, #303030 100%)',
+   edge:'linear-gradient(180deg, #f0f0f0 0%, #c0c0c0 15%, #808080 50%, #404040 85%, #1a1a1a 100%)',
+   glow:'0 0 40px rgba(220,220,220,.8)', glowColor:'rgba(220,220,220,.8)'},
+  {id:'rainbow',emoji:'🌈', cost:2000000000000,     bonus:1.75,
+   bg:'radial-gradient(circle at 32% 28%, #ffffff 0%, #ffe066 20%, #66ff88 45%, #6688ff 70%, #cc44ff 100%)',
+   edge:'linear-gradient(180deg, #ff0000 0%, #ffff00 25%, #00ff00 50%, #0000ff 75%, #8f00ff 100%)',
+   glow:'0 0 50px rgba(255,150,255,.9)', glowColor:'rgba(255,150,255,.9)'},
+  {id:'skull',  emoji:'💀', cost:50000000000000,    bonus:2.00,
+   bg:'radial-gradient(circle at 32% 28%, #e8e8e8 0%, #a0a0a0 35%, #404040 75%, #0a0a0a 100%)',
+   edge:'linear-gradient(180deg, #c0c0c0 0%, #909090 15%, #505050 50%, #202020 85%, #000000 100%)',
+   glow:'0 0 40px rgba(180,180,180,.6)', glowColor:'rgba(180,180,180,.6)'},
+  {id:'diamond',emoji:'💎', cost:1000000000000000,  bonus:2.50,
+   bg:'radial-gradient(circle at 32% 28%, #ffffff 0%, #c0f5ff 25%, #00bfff 65%, #003a5a 100%)',
+   edge:'linear-gradient(180deg, #d0f5ff 0%, #70d0f0 15%, #00bfff 50%, #005f8a 85%, #002a3a 100%)',
+   glow:'0 0 50px rgba(0,191,255,.9)', glowColor:'rgba(0,191,255,.9)'},
+  {id:'galaxy', emoji:'🌌', cost:50000000000000000, bonus:3.20,
+   bg:'radial-gradient(circle at 32% 28%, #e0c0ff 0%, #a060ff 25%, #5000b0 70%, #100020 100%)',
+   edge:'linear-gradient(180deg, #b080ff 0%, #8000ff 15%, #4a0090 50%, #200040 85%, #000000 100%)',
+   glow:'0 0 60px rgba(160,0,255,.9)', glowColor:'rgba(160,0,255,.9)'},
+  {id:'phoenix',emoji:'🔥', cost:1e21,              bonus:4.00,
+   bg:'radial-gradient(circle at 32% 28%, #fff5c0 0%, #ffb300 20%, #ff4400 65%, #4a0000 100%)',
+   edge:'linear-gradient(180deg, #ffcf60 0%, #ff8800 15%, #cc2200 50%, #6a0000 85%, #1a0000 100%)',
+   glow:'0 0 70px rgba(255,120,0,.95)', glowColor:'rgba(255,120,0,.95)'},
+  {id:'crystal',emoji:'💠', cost:1e25,              bonus:5.00,
+   bg:'radial-gradient(circle at 32% 28%, #ffffff 0%, #d0f0ff 25%, #70c0ff 65%, #004a80 100%)',
+   edge:'linear-gradient(180deg, #ffffff 0%, #b0e8ff 15%, #70c0ff 50%, #0060a0 85%, #002040 100%)',
+   glow:'0 0 80px rgba(120,200,255,.95)', glowColor:'rgba(120,200,255,.95)'},
+  {id:'divine', emoji:'👼', cost:1e30,              bonus:6.50,
+   bg:'radial-gradient(circle at 32% 28%, #ffffff 0%, #ffe0a0 20%, #ff80ff 60%, #4a0080 100%)',
+   edge:'linear-gradient(180deg, #ffffff 0%, #ffe0a0 15%, #ff80ff 50%, #6000a0 85%, #200030 100%)',
+   glow:'0 0 90px rgba(255,150,255,.95)', glowColor:'rgba(255,150,255,.95)'},
+];
+
+const ACHIEVEMENTS = [
+  {id:'click1',   ic:'👆', check:s=>s.totalClicks>=1},
+  {id:'click100', ic:'✋', check:s=>s.totalClicks>=100},
+  {id:'click1k',  ic:'🖐️', check:s=>s.totalClicks>=1000},
+  {id:'click10k', ic:'💪', check:s=>s.totalClicks>=10000},
+  {id:'click100k',ic:'🦾', check:s=>s.totalClicks>=100000},
+  {id:'coin1k',   ic:'coin', check:s=>s.totalCoins>=1000},
+  {id:'coin1m',   ic:'💵', check:s=>s.totalCoins>=1e6},
+  {id:'coin1b',   ic:'🏦', check:s=>s.totalCoins>=1e9},
+  {id:'coin1t',   ic:'🌍', check:s=>s.totalCoins>=1e12},
+  {id:'coin1q',   ic:'🌠', check:s=>s.totalCoins>=1e15},
+  {id:'lvl5',     ic:'🏅', check:s=>s.level>=5},
+  {id:'lvl15',    ic:'🎯', check:s=>s.level>=15},
+  {id:'lvl30',    ic:'⚔️', check:s=>s.level>=30},
+  {id:'lvl50',    ic:'👑', check:s=>s.level>=50},
+  {id:'lvl100',   ic:'🌟', check:s=>s.level>=100},
+  {id:'max1',     ic:'🥇', check:s=>Object.values(s.upgrades).some(v=>v>=MAX_LEVEL)},
+  {id:'max5',     ic:'🏆', check:s=>Object.values(s.upgrades).filter(v=>v>=MAX_LEVEL).length>=5},
+  {id:'maxAll',   ic:'💯', check:s=>UPGRADES.every(u=>(s.upgrades[u.id]||0)>=MAX_LEVEL)},
+  {id:'mg1',      ic:'🎮', check:s=>(s.mgBest||0)>=10},
+  {id:'mg50',     ic:'🎪', check:s=>(s.mgBest||0)>=50},
+  {id:'fast50',   ic:'💨', check:s=>(s.mgFastBest||0)>=50},
+  {id:'fast100',  ic:'⚡', check:s=>(s.mgFastBest||0)>=100},
+  {id:'react1',   ic:'🎯', check:s=>(s.mgReactBest||0)>=5},
+  {id:'boss1',    ic:'👹', check:s=>(s.bossKills||0)>=1},
+  {id:'boss10',   ic:'⚔️', check:s=>(s.bossKills||0)>=10},
+  {id:'megaboss1',ic:'🐲', check:s=>(s.megaBossKills||0)>=1},
+  {id:'ad1',      ic:'📺', check:s=>(s.adsWatched||0)>=1},
+  {id:'ad10',     ic:'📡', check:s=>(s.adsWatched||0)>=10},
+  {id:'ad25',     ic:'📻', check:s=>(s.adsWatched||0)>=25},
+  {id:'ad50',     ic:'📢', check:s=>(s.adsWatched||0)>=50},
+  {id:'buff1',    ic:'⚡', check:s=>(s.buffsUsed||0)>=1},
+  {id:'buff10',   ic:'🔥', check:s=>(s.buffsUsed||0)>=10},
+  {id:'buffAll',  ic:'🎆', check:s=>Object.keys(BUFFS).every(k=>(s.buffUsedTypes||{})[k])},
+  {id:'jackpot3', ic:'👑', check:s=>!!(s.jackpot3Used)},
+  {id:'skin3',    ic:'🎨', check:s=>s.skins.length>=3},
+  {id:'skin6',    ic:'🖼️', check:s=>s.skins.length>=6},
+  {id:'skin10',   ic:'🌟', check:s=>s.skins.length>=10},
+  {id:'skinAll',  ic:'🌈', check:s=>s.skins.length>=SKINS.length},
+  {id:'prest1',   ic:'⭐', check:s=>s.prestiges>=1},
+  {id:'prest5',   ic:'🌟', check:s=>s.prestiges>=5},
+  {id:'prest10',  ic:'💫', check:s=>s.prestiges>=10},
+  {id:'prest25',  ic:'✨', check:s=>s.prestiges>=25},
+  {id:'pp10',     ic:'🔱', check:s=>s.prestigePoints>=10},
+  {id:'pp50',     ic:'🌌', check:s=>s.prestigePoints>=50},
+  {id:'pp100',    ic:'♾️', check:s=>s.prestigePoints>=100},
+];
+
+const state = {
+  coins: 0, totalCoins: 0, runCoins: 0, totalClicks: 0,
+  upgrades: {}, skins: ['coin'], currentSkin: 'coin',
+  achievements: [], prestigePoints: 0, prestiges: 0, sound: true,
+  level: 1, xp: 0, totalXp: 0,
+  mgBest: 0, mgTotal: 0, mgFastBest: 0, mgReactBest: 0,
+  bossKills: 0, megaBossKills: 0,
+  adsWatched: 0, buffsUsed: 0, buffUsedTypes: {}, jackpot3Used: false,
+  lastPrestigeAt: 0,
+  cooldowns: {}, buffCooldowns: {}, activeBuffs: [],
+  adProgress: {},
+};
+
+let currentTab = 'upgrades';
+let audioCtx = null;
+
+const SUFFIX = ['','K','M','B','T','Qa','Qi','Sx','Sp','Oc','No','Dc','Ud','Dd','Vg','Tv','Qd'];
+function fmt(n){
+  if(!isFinite(n)) return '∞';
+  if(n < 0) return '-' + fmt(-n);
+  if(n < 1000) { const r = Math.round(n*10)/10; return Number.isInteger(r) ? String(r) : r.toFixed(1); }
+  let tier = Math.floor(Math.log10(n)/3);
+  if(tier >= SUFFIX.length) tier = SUFFIX.length - 1;
+  const scaled = n / Math.pow(1000, tier);
+  const dec = scaled < 10 ? 2 : scaled < 100 ? 1 : 0;
+  return scaled.toFixed(dec) + SUFFIX[tier];
+}
+
+function beep(freq, dur, type, vol){
+  if(!state.sound || audioPaused) return;
+  try{
+    if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if(audioCtx.state === 'suspended') audioCtx.resume();
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = type || 'sine'; o.frequency.value = freq || 600; g.gain.value = vol || 0.035;
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start();
+    g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + (dur||0.06));
+    o.stop(audioCtx.currentTime + (dur||0.06));
+  }catch(e){}
+}
+
+function xpForLevel(lvl){ return Math.floor(80 * Math.pow(lvl, 3.2)); }
+
+function onLevelUp(){
+  const tEl = document.createElement('div');
+  tEl.className = 'lvl-up-toast';
+  tEl.textContent = t('toast.lvlup', {n: state.level});
+  document.body.appendChild(tEl);
+  setTimeout(()=> tEl.remove(), 1700);
+  toast(t('toast.newlvl', {n: state.level}), 'good');
+  beep(660, 0.1, 'sine', 0.05);
+  setTimeout(()=> beep(880, 0.12, 'sine', 0.05), 110);
+  setTimeout(()=> beep(1100, 0.18, 'sine', 0.05), 240);
+  if(state.level === 5)  toast(t('toast.unlock.fast'), 'good');
+  if(state.level === 15) toast(t('toast.unlock.react'), 'good');
+  if(state.level === 30) toast(t('toast.unlock.boss'), 'good');
+  if(state.level === 50) toast(t('toast.unlock.mega'), 'good');
+  renderGamesPanel(); renderBuffsPanel();
+  if(state.level % 10 === 0 && state.level > 1) showFullscreenAd();
+}
+
+function upgradeCost(u, lvl){
+  let cost = u.baseCost * Math.pow(u.mult, lvl);
+  if(lvl >= 10) cost *= Math.pow(1.6, lvl - 9);
+  return Math.ceil(cost);
+}
+
+function currentSkin(){ return SKINS.find(s => s.id === state.currentSkin) || SKINS[0]; }
+
+function getBuffMult(type){
+  let m = 1; const now = Date.now();
+  for(const b of state.activeBuffs){
+    if(b.endsAt < now) continue;
+    const cfg = BUFFS[b.id]; if(!cfg) continue;
+    if(cfg.type === 'all' || cfg.type === type) m *= cfg.mult;
+  }
+  return m;
+}
+
+function getMultiplier(){
+  let m = 1;
+  for(const u of UPGRADES){
+    if(u.type !== 'mult') continue;
+    const lvl = state.upgrades[u.id] || 0;
+    if(lvl > 0) m *= Math.pow(u.value, lvl);
+  }
+  m *= Math.pow(PRESTIGE_BASE, state.prestigePoints);
+  m *= currentSkin().bonus;
+  m *= 1 + Math.min(state.achievements.length, 100) * 0.01;
+  m *= 1 + Math.min(state.level - 1, 200) * 0.02;
+  return m;
+}
+
+function getClickPower(){
+  let base = 1;
+  for(const u of UPGRADES) if(u.type === 'click') base += (state.upgrades[u.id] || 0) * u.value;
+  return base * getMultiplier() * getBuffMult('click') * (window._comboFireUntil > Date.now() ? 2 : 1);
+}
+function getAutoPower(){
+  let base = 0;
+  for(const u of UPGRADES) if(u.type === 'auto') base += (state.upgrades[u.id] || 0) * u.value;
+  return base * getMultiplier() * getBuffMult('auto');
+}
+
+function addCoins(amount){
+  if(amount <= 0) return;
+  state.coins += amount; state.totalCoins += amount; state.runCoins += amount;
+  const xpGain = amount / 50;
+  state.xp += xpGain; state.totalXp += xpGain;
+  let levelUps = 0;
+  while(state.xp >= xpForLevel(state.level)){
+    state.xp -= xpForLevel(state.level);
+    state.level++; levelUps++;
+    if(levelUps > 50) break;
+  }
+  if(levelUps > 0) onLevelUp();
+}
+
+function collectSaveData(){
+  return {
+    coins: state.coins, totalCoins: state.totalCoins, runCoins: state.runCoins,
+    totalClicks: state.totalClicks, upgrades: state.upgrades,
+    skins: state.skins, currentSkin: state.currentSkin,
+    achievements: state.achievements, prestigePoints: state.prestigePoints,
+    prestiges: state.prestiges, sound: state.sound,
+    level: state.level, xp: state.xp, totalXp: state.totalXp,
+    mgBest: state.mgBest, mgTotal: state.mgTotal,
+    mgFastBest: state.mgFastBest, mgReactBest: state.mgReactBest,
+    bossKills: state.bossKills, megaBossKills: state.megaBossKills,
+    adsWatched: state.adsWatched, buffsUsed: state.buffsUsed,
+    buffUsedTypes: state.buffUsedTypes, jackpot3Used: state.jackpot3Used,
+    lastPrestigeAt: state.lastPrestigeAt,
+    cooldowns: state.cooldowns, buffCooldowns: state.buffCooldowns,
+    activeBuffs: state.activeBuffs.filter(b => b.endsAt > Date.now()),
+    adProgress: state.adProgress, lastSavedAt: Date.now(),
+  };
+}
+
+function applySaveData(d){
+  if (!d || typeof d !== 'object') return;
+  const numKeys = ['coins','totalCoins','runCoins','totalClicks','prestigePoints','prestiges',
+    'mgBest','mgTotal','mgFastBest','mgReactBest','bossKills','megaBossKills','adsWatched',
+    'buffsUsed','level','xp','totalXp','lastPrestigeAt'];
+  for(const k of numKeys){
+    if(typeof d[k] === 'number' && isFinite(d[k])) state[k] = d[k];
+  }
+  if(typeof d.sound === 'boolean') state.sound = d.sound;
+  if(typeof d.jackpot3Used === 'boolean') state.jackpot3Used = d.jackpot3Used;
+  if(d.upgrades && typeof d.upgrades === 'object'){
+    state.upgrades = {};
+    for(const key in d.upgrades){
+      const v = d.upgrades[key];
+      if(typeof v === 'number' && v > 0) state.upgrades[key] = Math.min(v, MAX_LEVEL);
+    }
+  }
+  if(Array.isArray(d.skins) && d.skins.length) state.skins = d.skins.slice();
+  if(typeof d.currentSkin === 'string') state.currentSkin = d.currentSkin;
+  if(Array.isArray(d.achievements)) state.achievements = d.achievements.slice();
+  if(d.cooldowns && typeof d.cooldowns === 'object') state.cooldowns = d.cooldowns;
+  if(d.buffCooldowns && typeof d.buffCooldowns === 'object') state.buffCooldowns = d.buffCooldowns;
+  if(d.adProgress && typeof d.adProgress === 'object') state.adProgress = d.adProgress;
+  if(d.buffUsedTypes && typeof d.buffUsedTypes === 'object') state.buffUsedTypes = d.buffUsedTypes;
+  if(Array.isArray(d.activeBuffs)) state.activeBuffs = d.activeBuffs.filter(b => b && b.endsAt > Date.now());
+  if(state.level < 1) state.level = 1;
+  if(!state.skins.includes(state.currentSkin)) state.currentSkin = 'coin';
+  if(!state.skins.includes('coin')) state.skins.push('coin');
+}
+
+let saveTimer = null;
+function save(){
+  try{ localStorage.setItem(LOCAL_SAVE_KEY, JSON.stringify(collectSaveData())); }catch(e){}
+  if (yPlayer) {
+    if (saveTimer) clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => {
+      saveTimer = null;
+      try {
+        yPlayer.setData({ save_v2: collectSaveData() }, false)
+          .catch(e => console.log('[SDK] save:', e));
+      } catch(e){}
+    }, 3000);
+  }
+}
+
+function saveNow(){
+  try{ localStorage.setItem(LOCAL_SAVE_KEY, JSON.stringify(collectSaveData())); }catch(e){}
+  if (yPlayer) {
+    try { yPlayer.setData({ save_v2: collectSaveData() }, false).catch(()=>{}); } catch(e){}
+  }
+}
+
+function loadLocal(){
+  try{
+    const raw = localStorage.getItem(LOCAL_SAVE_KEY);
+    if(!raw) return;
+    const d = JSON.parse(raw);
+    applySaveData(d);
+  }catch(e){}
+}
+
+const bgCanvas = document.getElementById('bg');
+const bgCtx = bgCanvas.getContext('2d');
+let bgParticles = [], bgCoinParticles = [];
+
+function resizeBg(){
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  bgCanvas.width = window.innerWidth * dpr;
+  bgCanvas.height = window.innerHeight * dpr;
+  bgCanvas.style.width = window.innerWidth + 'px';
+  bgCanvas.style.height = window.innerHeight + 'px';
+  bgCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  initBg();
+}
+
+function initBg(){
+  const W = window.innerWidth, H = window.innerHeight;
+  const count = Math.max(20, Math.min(60, Math.floor((W*H)/26000)));
+  bgParticles = [];
+  for(let i=0;i<count;i++){
+    bgParticles.push({ x: Math.random()*W, y: Math.random()*H, r: Math.random()*1.8 + 0.4, vx: (Math.random()-0.5)*0.25, vy: -(Math.random()*0.25 + 0.05), a: Math.random()*0.5 + 0.1, hue: Math.random() < 0.35 ? 45 : 220, phase: Math.random()*Math.PI*2 });
+  }
+  bgCoinParticles = [];
+  const coinsCount = Math.max(2, Math.floor(count/16));
+  for(let i=0;i<coinsCount;i++){
+    bgCoinParticles.push({ x: Math.random()*W, y: Math.random()*H, size: 14 + Math.random()*16, vx: (Math.random()-0.5)*0.18, vy: -(Math.random()*0.18 + 0.03), rot: Math.random()*Math.PI*2, rotV: (Math.random()-0.5)*0.02, a: 0.06 + Math.random()*0.08, emoji: Math.random() < 0.5 ? '💎' : (Math.random() < 0.5 ? '⭐' : '✨') });
+  }
+}
+
+let bgTime = 0;
+function drawBg(dt){
+  const W = window.innerWidth, H = window.innerHeight;
+  bgCtx.clearRect(0, 0, W, H); bgTime += dt;
+  for(const p of bgParticles){
+    p.x += p.vx; p.y += p.vy;
+    if(p.y < -10){ p.y = H + 10; p.x = Math.random()*W; }
+    if(p.x < -10) p.x = W + 10; if(p.x > W + 10) p.x = -10;
+    const twinkle = 0.6 + 0.4*Math.sin(bgTime*2 + p.phase);
+    bgCtx.beginPath(); bgCtx.arc(p.x, p.y, p.r, 0, Math.PI*2);
+    bgCtx.fillStyle = `hsla(${p.hue}, 90%, 70%, ${p.a * twinkle})`;
+    bgCtx.shadowBlur = 0; bgCtx.shadowColor = `hsla(${p.hue}, 90%, 65%, ${p.a})`;
+    bgCtx.fill(); bgCtx.shadowBlur = 0;
+  }
+  bgCtx.textAlign = 'center'; bgCtx.textBaseline = 'middle';
+  for(const c of bgCoinParticles){
+    c.x += c.vx; c.y += c.vy; c.rot += c.rotV;
+    if(c.y < -60){ c.y = H + 60; c.x = Math.random()*W; }
+    if(c.x < -60) c.x = W + 60; if(c.x > W + 60) c.x = -60;
+    bgCtx.save(); bgCtx.globalAlpha = c.a;
+    bgCtx.translate(c.x, c.y); bgCtx.rotate(c.rot);
+    bgCtx.font = c.size + 'px serif'; bgCtx.fillText(c.emoji, 0, 0);
+    bgCtx.restore();
+  }
+}
+
+function buildCoin3D(){
+  const coin3d = document.getElementById('coin3d'); if(!coin3d) return;
+  coin3d.querySelectorAll('.coin-layer').forEach(n => n.remove());
+  const THICKNESS = 16, LAYERS = 18;
+  const frontFace = coin3d.querySelector('.coin-front');
+  for(let i = 0; i < LAYERS; i++){
+    const layer = document.createElement('div');
+    layer.className = 'coin-layer';
+    const z = -THICKNESS/2 + (i / (LAYERS - 1)) * THICKNESS;
+    layer.style.transform = `translateZ(${z.toFixed(2)}px)`;
+    coin3d.insertBefore(layer, frontFace);
+  }
+}
+
+const el = {
+  coins: document.getElementById('coins'), cps: document.getElementById('cps'),
+  perClick: document.getElementById('perClick'), pp: document.getElementById('pp'),
+  level: document.getElementById('level'), xpFill: document.getElementById('xpFill'), xpText: document.getElementById('xpText'),
+  clickBtn: document.getElementById('clickBtn'), clickZone: document.getElementById('clickZone'),
+  skinEmojiF: document.getElementById('skinEmojiF'), skinEmojiB: document.getElementById('skinEmojiB'),
+  miniCoin: document.getElementById('miniCoin'),
+  tabContent: document.getElementById('tabContent'), soundBtn: document.getElementById('soundBtn'),
+  toasts: document.getElementById('toasts'),
+  buffsContent: document.getElementById('buffsContent'), gamesContent: document.getElementById('gamesContent'),
+  mgOverlay: document.getElementById('mgOverlay'), mgPlay: document.getElementById('mgPlay'),
+  mgTime: document.getElementById('mgTime'), mgTimerEl: document.getElementById('mgTimerEl'),
+  mgScore: document.getElementById('mgScore'), mgTitle: document.getElementById('mgTitle'), mgQuit: document.getElementById('mgQuit'),
+  adOverlay: document.getElementById('adOverlay'), adTitle: document.getElementById('adTitle'),
+  adEmoji: document.getElementById('adEmoji'), adDesc: document.getElementById('adDesc'),
+  adClaim: document.getElementById('adClaim'), adProgressInfo: document.getElementById('adProgressInfo'),
+  loader: document.getElementById('loader'), ygBackBtn: document.getElementById('ygBackBtn'),
+};
+
+let _lastHudKey = '';
+function updateHUD(){
+  const need = xpForLevel(state.level);
+  const cStr = fmt(state.coins), cpsStr = fmt(getAutoPower()), pcStr = fmt(getClickPower());
+  const xpInt = Math.floor(state.xp);
+  const key = cStr + '|' + cpsStr + '|' + pcStr + '|' + state.level + '|' + state.prestigePoints + '|' + xpInt;
+  if (key === _lastHudKey) return;
+  _lastHudKey = key;
+  el.coins.textContent = cStr;
+  el.cps.textContent = cpsStr;
+  el.perClick.textContent = pcStr;
+  el.pp.textContent = state.prestigePoints;
+  el.level.textContent = state.level;
+  el.xpFill.style.width = Math.min(100, (state.xp / need) * 100) + '%';
+  el.xpText.innerHTML = `<b>${fmt(xpInt)}</b> / ${fmt(need)}`;
+}
+
+function applySkin(){
+  const s = currentSkin();
+  el.skinEmojiF.textContent = s.emoji;
+  el.skinEmojiB.textContent = s.emoji;
+  el.miniCoin.textContent = s.emoji;
+  const root = document.documentElement.style;
+  root.setProperty('--coin-bg', s.bg);
+  root.setProperty('--coin-edge', s.edge);
+  root.setProperty('--coin-glow', s.glow);
+  root.setProperty('--coin-glow-color', s.glowColor);
+}
+
+function toast(text, type){
+  const d = document.createElement('div');
+  d.className = 'toast' + (type ? ' ' + type : '');
+  d.textContent = text;
+  el.toasts.appendChild(d);
+  setTimeout(()=> d.remove(), 2700);
+}
+
+let buyQtyMode = 1; // 1, 10, or 'max'
+function setBuyQtyMode(m){ buyQtyMode = m; renderTab(true); }
+function calcBulkUpgrade(u, lvl, mode){
+  let cnt = 0, total = 0, cur = lvl;
+  const limit = mode === 'max' ? (MAX_LEVEL - lvl) : Math.min(mode, MAX_LEVEL - lvl);
+  for(let i = 0; i < limit; i++){
+    const c = upgradeCost(u, cur);
+    if(mode === 'max' && total + c > state.coins && cnt > 0) break;
+    total += c; cur++; cnt++;
+    if(mode === 'max' && total > state.coins) { total -= c; cnt--; break; }
+  }
+  if(cnt === 0 && lvl < MAX_LEVEL) return { cnt: 1, total: upgradeCost(u, lvl) };
+  return { cnt, total };
+}
+function buyUpgrade(id){
+  const u = UPGRADES.find(x => x.id === id); if(!u) return;
+  const lvl = state.upgrades[id] || 0;
+  if(lvl >= MAX_LEVEL){ beep(200, 0.08, 'sawtooth', 0.02); return; }
+  const bulk = calcBulkUpgrade(u, lvl, buyQtyMode);
+  if(bulk.cnt <= 0 || state.coins < bulk.total) return;
+  state.coins -= bulk.total; state.upgrades[id] = lvl + bulk.cnt;
+  beep(720 + Math.min(lvl,20)*22, 0.07, 'triangle', 0.04);
+  renderTab(true); updateHUD(); save();
+}
+
+function clickSkin(id){
+  const s = SKINS.find(x => x.id === id); if(!s) return;
+  if(state.skins.includes(id)){
+    if(state.currentSkin === id) return;
+    state.currentSkin = id; applySkin();
+    beep(560, 0.06, 'sine', 0.03);
+    renderTab(true); updateHUD(); save(); return;
+  }
+  if(state.coins >= s.cost){
+    state.coins -= s.cost; state.skins.push(id); state.currentSkin = id;
+    applySkin(); beep(900, 0.12, 'triangle', 0.05);
+    toast(t('toast.skin', {n: t('s.' + s.id)}), 'good');
+    renderTab(true); updateHUD(); save();
+  }
+}
+
+function renderBuffsPanel(){
+  const now = Date.now();
+  const activeIds = state.activeBuffs.filter(b => b.endsAt > now).map(b => b.id);
+  let activeHtml = '';
+  if(activeIds.length > 0){
+    activeHtml = `<div class="active-buffs-list">` +
+      state.activeBuffs.filter(b => b.endsAt > now).map(b => {
+        const cfg = BUFFS[b.id]; if(!cfg) return '';
+        const left = Math.ceil((b.endsAt - now)/1000);
+        const mm = Math.floor(left/60), ss = left % 60;
+        const timeStr = mm > 0 ? `${mm}:${String(ss).padStart(2,'0')}` : `${ss}s`;
+        return `<div class="active-buff-chip">${cfg.emoji} ${timeStr}</div>`;
+      }).join('') + `</div>`;
+  }
+  let html = activeHtml;
+  for(const id in BUFFS){
+    const b = BUFFS[id];
+    const bName = t('b.' + id + '.n');
+    const bDesc = t('b.' + id + '.d');
+    const left = Math.max(0, (state.buffCooldowns[id] || 0) - now);
+    const isActive = activeIds.includes(id);
+    const req = b.adsRequired || 1;
+    const prog = state.adProgress[id] || 0;
+    let btnHtml, progressHtml = '';
+    if(isActive){
+      btnHtml = `<button class="btn" disabled style="background:linear-gradient(135deg,#2a9d5c,#1c7a44)">${t('btn.active')}</button>`;
+    } else if(left > 0){
+      const sec = Math.ceil(left/1000);
+      const timeStr = sec >= 60 ? `${Math.floor(sec/60)}m ${sec%60}s` : `${sec}s`;
+      btnHtml = `<button class="btn" disabled>⏳ ${timeStr}</button>`;
+      if(prog > 0) progressHtml = `<div class="buff-progress"><div class="buff-progress-fill" style="width:${(prog/req*100).toFixed(0)}%"></div></div>`;
+    } else if(prog > 0){
+      btnHtml = `<button class="btn gold" data-ad="${id}">${t('btn.cont')} (${prog}/${req})</button>`;
+      progressHtml = `<div class="buff-progress"><div class="buff-progress-fill" style="width:${(prog/req*100).toFixed(0)}%"></div></div>`;
+    } else {
+      btnHtml = `<button class="btn gold" data-ad="${id}">${t('btn.watch')}${req>1?` (${req})`:''}</button>`;
+    }
+    const adsTag = req > 1 ? `<div class="buff-ads">${t('b.ads', {n: req})}</div>` : '';
+    html += `
+      <div class="buff-card" style="border-color:${isActive?b.color+'88':'rgba(255,255,255,.09)'}">
+        <div class="buff-head">
+          <div class="buff-emoji" style="filter:drop-shadow(0 0 10px ${b.color}aa)">${b.emoji}</div>
+          <div class="buff-info">
+            <div class="buff-name" style="color:${b.color}">${bName}</div>
+            <div class="buff-desc">${bDesc}</div>
+            ${b.duration > 0 ? `<div class="buff-dur">⏱ ${b.duration}s</div>` : ''}${adsTag}
+          </div>
+        </div>
+        ${progressHtml}
+        ${btnHtml}
+      </div>`;
+  }
+  el.buffsContent.innerHTML = html;
+  el.buffsContent.querySelectorAll('[data-ad]').forEach(b=> b.addEventListener('click', ()=> requestRewardedAd(b.dataset.ad)));
+}
+
+function renderGamesPanel(){
+  const now = Date.now();
+  const cd = (key) => Math.max(0, (state.cooldowns[key] || 0) - now);
+  const lvl = state.level;
+  const gameCard = (key, iconHtml, title, desc, cdKey, reqLvl) => {
+    const left = cd(cdKey);
+    let btnHtml;
+    if(lvl < reqLvl) btnHtml = `<button class="btn" disabled>🔒 ${t('btn.locked')} ${reqLvl}</button>`;
+    else if(left > 0) btnHtml = `<button class="btn" disabled>⏳ ${Math.ceil(left/1000)}s</button>`;
+    else btnHtml = `<button class="btn" data-start="${key}">${t('btn.play')}</button>`;
+    return `
+      <div class="game-card" style="${lvl>=reqLvl?'':'opacity:.5'}">
+        <div class="game-emoji">${iconHtml}</div>
+        <div class="game-title">${title} ${lvl>=reqLvl?'':'🔒'}</div>
+        <div class="game-desc">${desc}</div>
+        ${btnHtml}
+      </div>`;
+  };
+  let html = `
+    <div style="font-size:10px;opacity:.6;text-align:center;margin-bottom:8px;line-height:1.5">
+      ${t('mg.stats', {a: state.mgBest||0, b: state.mgFastBest||0, c: state.mgReactBest||0, d: state.bossKills||0, e: state.megaBossKills||0})}
+    </div>`;
+  const coinIcon = `<span class="coin-icon xl"></span>`;
+  html += gameCard('gold', coinIcon, t('mg.gold.t'), t('mg.gold.d'), 'gold', 1);
+  html += gameCard('fast', '💨', t('mg.fast.t'), t('mg.fast.d'), 'fast', 5);
+  html += gameCard('react', '🎯', t('mg.react.t'), t('mg.react.d'), 'react', 15);
+  html += gameCard('boss', '👹', t('mg.boss.t'), t('mg.boss.d'), 'boss', 30);
+  html += gameCard('mega', '🐲', t('mg.mega.t'), t('mg.mega.d'), 'mega', 50);
+  el.gamesContent.innerHTML = html;
+  el.gamesContent.querySelectorAll('[data-start]').forEach(b=> b.addEventListener('click', ()=> startGame(b.dataset.start)));
+}
+
+function renderTab(keepScroll){
+  const scroll = keepScroll ? el.tabContent.scrollTop : 0;
+  if(currentTab === 'upgrades')      renderUpgrades();
+  else if(currentTab === 'skins')    renderSkins();
+  else if(currentTab === 'ach')      renderAchievements();
+  else if(currentTab === 'prestige') renderPrestige();
+  if(keepScroll) el.tabContent.scrollTop = scroll;
+  refreshAffordability();
+}
+
+function renderUpgrades(){
+  const groups = [
+    {title: t('u.grp.click'), items: UPGRADES.filter(u=>u.type==='click')},
+    {title: t('u.grp.auto'),  items: UPGRADES.filter(u=>u.type==='auto')},
+    {title: t('u.grp.mult'),  items: UPGRADES.filter(u=>u.type==='mult')},
+  ];
+  let html = `<div style="display:flex;gap:6px;justify-content:center;margin-bottom:10px;">
+      <button onclick="setBuyQtyMode(1)" style="padding:5px 12px;border-radius:6px;border:1px solid rgba(255,255,255,.15);background:${buyQtyMode===1?'#f59e0b':'rgba(255,255,255,.06)'};color:${buyQtyMode===1?'#000':'#fff'};font-weight:800;font-size:11.5px;cursor:pointer;">Купить ×1</button>
+      <button onclick="setBuyQtyMode(10)" style="padding:5px 12px;border-radius:6px;border:1px solid rgba(255,255,255,.15);background:${buyQtyMode===10?'#f59e0b':'rgba(255,255,255,.06)'};color:${buyQtyMode===10?'#000':'#fff'};font-weight:800;font-size:11.5px;cursor:pointer;">×10</button>
+      <button onclick="setBuyQtyMode('max')" style="padding:5px 12px;border-radius:6px;border:1px solid rgba(255,255,255,.15);background:${buyQtyMode==='max'?'#f59e0b':'rgba(255,255,255,.06)'};color:${buyQtyMode==='max'?'#000':'#fff'};font-weight:800;font-size:11.5px;cursor:pointer;">МАКС</button>
+    </div>
+    <div style="font-size:10.5px;opacity:.5;text-align:center;margin-bottom:8px">${t('u.maxinfo', {m: MAX_LEVEL})}</div>`;
+  for(const g of groups){
+    html += `<div style="font-size:10.5px;letter-spacing:1px;text-transform:uppercase;opacity:.45;margin:12px 4px 7px;font-weight:700">${g.title}</div>`;
+    for(const u of g.items){
+      const lvl = state.upgrades[u.id] || 0;
+      const isMax = lvl >= MAX_LEVEL;
+      const _blk = calcBulkUpgrade(u, lvl, buyQtyMode); const cost = _blk.total;
+      const canAfford = !isMax && state.coins >= cost;
+      let cls = 'item';
+      if(isMax) cls += ' maxed'; else if(!canAfford) cls += ' locked';
+      const uName = t('u.' + u.id + '.n');
+      const uDesc = t('u.' + u.id + '.d');
+      const lvlBadge = lvl > 0 ? `<span class="lvl ${isMax?'max':''}">${isMax ? t('u.max', {n: lvl}) : t('u.lvl', {n: lvl})}</span>` : '';
+      const costHtml = isMax
+        ? `<div class="item-cost max">${t('btn.max')}</div>`
+        : `<div class="item-cost">${fmt(cost)} <span class="coin-icon"></span></div>`;
+      html += `
+        <div class="${cls}" data-up="${u.id}">
+          <div class="item-icon">${u.icon}</div>
+          <div class="item-info">
+            <div class="item-name">${uName} ${lvlBadge}</div>
+            <div class="item-desc">${uDesc}</div>
+          </div>
+          ${costHtml}
+        </div>`;
+    }
+  }
+  el.tabContent.innerHTML = html;
+  el.tabContent.querySelectorAll('[data-up]').forEach(n => n.addEventListener('click', ()=> buyUpgrade(n.dataset.up)));
+}
+
+function renderSkins(){
+  let html = `<div style="font-size:10.5px;letter-spacing:1px;text-transform:uppercase;opacity:.45;margin:0 4px 8px;font-weight:700">${t('tab.skins')}</div>`;
+  for(const s of SKINS){
+    const owned = state.skins.includes(s.id);
+    const equipped = state.currentSkin === s.id;
+    const canBuy = !owned && state.coins >= s.cost;
+    let cls = 'item';
+    if(equipped) cls += ' equipped'; else if(owned) cls += ' owned'; else if(!canBuy) cls += ' locked';
+    let costHtml;
+    if(equipped) costHtml = `<div class="item-cost max">${t('btn.equipped')}</div>`;
+    else if(owned) costHtml = `<div class="item-cost max">${t('btn.equip')}</div>`;
+    else costHtml = `<div class="item-cost">${fmt(s.cost)} <span class="coin-icon"></span></div>`;
+    const previewStyle = `background:${s.bg};box-shadow:${s.glow}, inset 0 -4px 8px rgba(0,0,0,.35), inset 0 3px 6px rgba(255,255,255,.25)`;
+    html += `
+      <div class="${cls}" data-skin="${s.id}">
+        <div class="skin-preview" style="${previewStyle}">
+          <span>${s.emoji}</span>
+        </div>
+        <div class="item-info">
+          <div class="item-name">${t('s.' + s.id)}</div>
+          <div class="item-desc">${t('s.bonus', {b: s.bonus.toFixed(2)})}</div>
+        </div>
+        ${costHtml}
+      </div>`;
+  }
+  el.tabContent.innerHTML = html;
+  el.tabContent.querySelectorAll('[data-skin]').forEach(n => n.addEventListener('click', ()=> clickSkin(n.dataset.skin)));
+}
+
+function renderAchievements(){
+  const done = state.achievements.length;
+  const bonus = Math.min(done, 100);
+  let html = `<div style="text-align:center;font-size:11.5px;opacity:.6;margin-bottom:12px">${t('ach.progress', {d: done, t: ACHIEVEMENTS.length, b: bonus})}</div>`;
+  for(const a of ACHIEVEMENTS){
+    const unlocked = state.achievements.includes(a.id);
+    let icHtml;
+    if(!unlocked) icHtml = '🔒';
+    else if(a.ic === 'coin') icHtml = '<span class="coin-icon" style="width:26px;height:26px"></span>';
+    else icHtml = a.ic;
+    html += `
+      <div class="ach-box ${unlocked?'done':''}" style="${unlocked?'':'opacity:.5'}">
+        <div class="ic">${icHtml}</div>
+        <h4>${t('ach.' + a.id + '.n')}</h4>
+        <p>${t('ach.' + a.id + '.d')}</p>
+      </div>`;
+  }
+  el.tabContent.innerHTML = html;
+}
+
+function renderPrestige(){
+  const gain = prestigeGain();
+  const now = Date.now();
+  const left = Math.max(0, (state.lastPrestigeAt || 0) + PRESTIGE_COOLDOWN - now);
+  const ready = left <= 0;
+  const readyAndGain = ready && gain >= 1;
+  const curMult = Math.pow(PRESTIGE_BASE, state.prestigePoints);
+  const nextMult = Math.pow(PRESTIGE_BASE, state.prestigePoints + gain);
+  let cdText = '';
+  if(!ready){
+    const mm = Math.floor(left/60000), ss = Math.floor((left%60000)/1000);
+    cdText = `<p style="color:#ff8888">${t('p.cd', {t: mm + ':' + String(ss).padStart(2,'0')})}</p>`;
+  }
+  el.tabContent.innerHTML = `
+    <div class="prestige-box">
+      <div class="big">⭐</div>
+      <h2>${t('p.title')}</h2>
+      <p>${t('p.desc', {b: PRESTIGE_BASE.toFixed(2)})}</p>
+      <p style="font-size:11px;opacity:.5">${t('p.formula')}</p>
+      <p style="font-size:12px">${t('p.current')}<br>
+         <b style="font-size:18px">×${curMult >= 1e6 ? fmt(curMult) : curMult.toFixed(2)}</b></p>
+      ${gain > 0 ? `<p style="font-size:11px;color:#7dffb0">${t('p.after')} <b>×${nextMult >= 1e6 ? fmt(nextMult) : nextMult.toFixed(2)}</b></p>` : ''}
+      <p>${t('p.run', {v: fmt(state.runCoins)})} <span class="coin-icon"></span></p>
+      <p>${t('p.gain', {n: '<span id="prestigeGainVal">' + gain + '</span>'})}</p>
+      ${cdText}
+      <button class="btn" id="prestigeBtn" ${readyAndGain?'':'disabled'}>
+        ${!ready ? t('p.reload') : (gain<1 ? t('p.need') : t('btn.prestige') + ' (+' + gain + ' ⭐)')}
+      </button>
+      <hr>
+      <p style="font-size:11px">${t('p.stats', {a: state.prestiges, b: state.prestigePoints})}</p>
+      <button class="btn danger" id="resetBtn">${t('btn.reset')}</button>
+    </div>`;
+  const pb = document.getElementById('prestigeBtn');
+  if(pb && readyAndGain) pb.addEventListener('click', doPrestige);
+  const rb = document.getElementById('resetBtn');
+  if(rb) rb.addEventListener('click', ()=>{
+    if(confirm(t('confirm.reset'))){
+      try{ localStorage.removeItem(LOCAL_SAVE_KEY); }catch(e){}
+      if (yPlayer) { try { yPlayer.setData({ save_v2: {} }, false).catch(()=>{}); } catch(e){} }
+      location.reload();
+    }
+  });
+}
+
+function refreshAffordability(){
+  if(currentTab === 'upgrades'){
+    el.tabContent.querySelectorAll('[data-up]').forEach(node=>{
+      const u = UPGRADES.find(x => x.id === node.dataset.up); if(!u) return;
+      const lvl = state.upgrades[u.id] || 0;
+      if(lvl >= MAX_LEVEL) return;
+      node.classList.toggle('locked', state.coins < upgradeCost(u, lvl));
+    });
+  } else if(currentTab === 'skins'){
+    el.tabContent.querySelectorAll('[data-skin]').forEach(node=>{
+      const s = SKINS.find(x => x.id === node.dataset.skin); if(!s) return;
+      if(state.skins.includes(s.id)) return;
+      node.classList.toggle('locked', state.coins < s.cost);
+    });
+  }
+}
+
+let adCurrentBuff = null;
+function requestRewardedAd(buffId){
+  const buff = BUFFS[buffId]; if(!buff) return;
+  adCurrentBuff = buffId;
+  const req = buff.adsRequired || 1;
+  showRewardedAd(
+    () => {
+      state.adsWatched = (state.adsWatched || 0) + 1;
+      state.adProgress[buffId] = (state.adProgress[buffId] || 0) + 1;
+      const newProg = state.adProgress[buffId];
+      if (newProg >= req) {
+        state.adProgress[buffId] = 0;
+        state.buffUsedTypes = state.buffUsedTypes || {};
+        state.buffUsedTypes[buffId] = true;
+        if(buff.type === 'instant'){
+          const reward = getAutoPower() * (buff.adSeconds || 60);
+          addCoins(reward);
+          if(buffId === 'jackpot3') state.jackpot3Used = true;
+          toast(t('toast.ad.done', {e: buff.emoji, n: t('b.' + buffId + '.n'), v: fmt(reward)}), 'good');
+        } else {
+          state.activeBuffs = state.activeBuffs.filter(b => b.id !== buffId && b.endsAt > Date.now());
+          state.activeBuffs.push({ id: buffId, endsAt: Date.now() + buff.duration * 1000 });
+          state.buffsUsed = (state.buffsUsed || 0) + 1;
+          toast(t('toast.buff.on', {e: buff.emoji, n: t('b.' + buffId + '.n'), d: buff.duration}), 'good');
+        }
+        state.buffCooldowns[buffId] = Date.now() + buff.cd * 1000;
+        beep(1000, 0.12, 'triangle', 0.05);
+      } else {
+        toast(t('toast.ad.wait', {c: newProg, r: req, l: req - newProg}), null);
+      }
+      updateHUD(); checkAchievements(); save(); renderBuffsPanel();
+    },
+    () => {}
+  );
+}
+
+let mgActive = null, mgEndTime = 0, mgScore = 0, mgSpawnTimer = null, mgTickTimer = null, mgTimeouts = [];
+
+function clearMgTimers(){
+  if(mgSpawnTimer){ clearInterval(mgSpawnTimer); mgSpawnTimer = null; }
+  if(mgTickTimer){ clearInterval(mgTickTimer); mgTickTimer = null; }
+  mgTimeouts.forEach(id => clearTimeout(id)); mgTimeouts = [];
+}
+function mgTrackTimeout(id){ mgTimeouts.push(id); return id; }
+
+function startGame(kind){
+  if(mgActive) return;
+  const now = Date.now();
+  if((state.cooldowns[kind] || 0) > now) return;
+  if(kind === 'gold') startGold();
+  else if(kind === 'fast') startFast();
+  else if(kind === 'react') startReact();
+  else if(kind === 'boss') startBoss(false);
+  else if(kind === 'mega') startBoss(true);
+}
+
+function endMinigame(quit){
+  if(!mgActive) return;
+  const kind = mgActive;
+  mgActive = null; clearMgTimers();
+  el.mgOverlay.hidden = true; el.mgPlay.innerHTML = '';
+  el.mgTimerEl.classList.remove('low');
+  if(quit){
+    state.cooldowns[kind] = Date.now() + 30 * 1000;
+    renderGamesPanel(); return;
+  }
+  updateHUD(); checkAchievements(); save(); renderGamesPanel();
+}
+
+el.mgQuit.addEventListener('click', ()=> endMinigame(true));
+el.mgPlay.addEventListener('pointerdown', (e)=>{ e.preventDefault(); });
+el.mgPlay.addEventListener('contextmenu', (e)=> e.preventDefault());
+
+function startGold(){
+  mgActive = 'gold'; mgScore = 0;
+  mgEndTime = Date.now() + 15000;
+  el.mgTitle.innerHTML = '<span class="coin-icon" style="width:16px;height:16px"></span> ' + t('mg.gold.t');
+  el.mgOverlay.hidden = false;
+  el.mgScore.textContent = '0';
+  el.mgTime.textContent = '15';
+  el.mgTimerEl.classList.remove('low');
+  el.mgPlay.innerHTML = `<div class="mg-start-hint">${t('mg.start')}</div>`;
+  mgTrackTimeout(setTimeout(()=>{ const h = el.mgPlay.querySelector('.mg-start-hint'); if(h) h.remove(); }, 900));
+  beep(660, 0.09, 'sine', 0.05);
+  mgSpawnTimer = setInterval(spawnGoldCoin, 480);
+  for(let i=0;i<3;i++) mgTrackTimeout(setTimeout(spawnGoldCoin, 200 + i*180));
+  mgTickTimer = setInterval(()=>{
+    const left = Math.max(0, mgEndTime - Date.now());
+    const sec = Math.ceil(left / 1000);
+    el.mgTime.textContent = sec;
+    if(sec <= 5) el.mgTimerEl.classList.add('low');
+    if(left <= 0){
+      const reward = Math.floor((getClickPower() * 3 + getAutoPower() * 2) * mgScore);
+      if(mgScore > (state.mgBest || 0)) state.mgBest = mgScore;
+      state.mgTotal = (state.mgTotal || 0) + reward;
+      if(reward > 0) addCoins(reward);
+      state.cooldowns.gold = Date.now() + MG_COOLDOWN * 1000;
+      toast(mgScore > 0 ? t('toast.gold.pts', {p: mgScore, r: fmt(reward)}) : t('toast.gold.no'), mgScore > 0 ? 'good' : null);
+      beep(880, 0.12, 'sine', 0.05);
+      endMinigame(false);
+    }
+  }, 100);
+}
+
+function spawnGoldCoin(){
+  if(mgActive !== 'gold') return;
+  const play = el.mgPlay; if(!play) return;
+  const isSpecial = Math.random() < 0.12;
+  const size = isSpecial ? 70 : 52;
+  const maxX = Math.max(10, play.clientWidth - size - 10);
+  const maxY = Math.max(10, play.clientHeight - size - 10);
+  const coin = document.createElement('div');
+  coin.className = 'mg-coin' + (isSpecial ? ' special' : '');
+  coin.style.left = (10 + Math.random()*maxX) + 'px';
+  coin.style.top = (10 + Math.random()*maxY) + 'px';
+  coin.style.width = size + 'px';
+  coin.style.height = size + 'px';
+  const points = isSpecial ? 5 : 1;
+  coin.addEventListener('pointerdown', (e)=>{
+    e.preventDefault(); e.stopPropagation();
+    if(mgActive !== 'gold' || !coin.parentNode) return;
+    mgScore += points;
+    el.mgScore.textContent = mgScore;
+    const hit = document.createElement('div');
+    hit.className = 'mg-hit';
+    hit.textContent = '+' + points;
+    const rect = coin.getBoundingClientRect();
+    const pr = play.getBoundingClientRect();
+    hit.style.left = (rect.left - pr.left + size/2) + 'px';
+    hit.style.top = (rect.top - pr.top + size/2) + 'px';
+    play.appendChild(hit);
+    mgTrackTimeout(setTimeout(()=> hit.remove(), 750));
+    coin.remove();
+    beep(isSpecial ? 1100 : 820 + Math.random()*180, 0.06, 'triangle', 0.045);
+  });
+  play.appendChild(coin);
+  const life = isSpecial ? 1200 : 1500;
+  mgTrackTimeout(setTimeout(()=>{ if(coin.parentNode) coin.remove(); }, life));
+}
+
+function startFast(){
+  mgActive = 'fast'; mgScore = 0;
+  mgEndTime = Date.now() + 10000;
+  el.mgTitle.textContent = '💨 ' + t('mg.fast.t');
+  el.mgOverlay.hidden = false;
+  el.mgScore.textContent = '0';
+  el.mgTime.textContent = '10';
+  el.mgTimerEl.classList.remove('low');
+  el.mgPlay.innerHTML = `
+    <div class="fast-wrap">
+      <div class="fast-target" id="fastTarget">👆</div>
+      <div class="fast-hint">${t('mg.fast.hint')}</div>
+    </div>`;
+  beep(660, 0.09, 'sine', 0.05);
+  const target = document.getElementById('fastTarget');
+  const onHit = (e)=>{
+    e.preventDefault();
+    if(mgActive !== 'fast') return;
+    mgScore++;
+    el.mgScore.textContent = mgScore;
+    target.style.transform = 'scale(0.92)';
+    mgTrackTimeout(setTimeout(()=>{ if(target) target.style.transform = ''; }, 40));
+    beep(500 + Math.random()*300, 0.025, 'square', 0.018);
+  };
+  target.addEventListener('pointerdown', onHit);
+  mgTickTimer = setInterval(()=>{
+    const left = Math.max(0, mgEndTime - Date.now());
+    const sec = Math.ceil(left / 1000);
+    el.mgTime.textContent = sec;
+    if(sec <= 3) el.mgTimerEl.classList.add('low');
+    if(left <= 0){
+      const reward = Math.floor(getClickPower() * mgScore * 0.5);
+      if(mgScore > (state.mgFastBest || 0)) state.mgFastBest = mgScore;
+      if(reward > 0) addCoins(reward);
+      state.cooldowns.fast = Date.now() + MG2_COOLDOWN * 1000;
+      toast(t('toast.fast', {p: mgScore, r: fmt(reward)}), 'good');
+      beep(1100, 0.15, 'sine', 0.05);
+      endMinigame(false);
+    }
+  }, 100);
+}
+
+function startReact(){
+  mgActive = 'react'; mgScore = 0;
+  const TOTAL_ROUNDS = 8; let round = 0;
+  el.mgTitle.textContent = '🎯 ' + t('mg.react.t');
+  el.mgOverlay.hidden = false;
+  el.mgScore.textContent = '0';
+  el.mgTime.textContent = TOTAL_ROUNDS;
+  el.mgTimerEl.classList.remove('low');
+  el.mgPlay.innerHTML = `<div class="mg-start-hint">${t('mg.react.hint')}</div>`;
+  mgTrackTimeout(setTimeout(()=>{ const h = el.mgPlay.querySelector('.mg-start-hint'); if(h) h.remove(); }, 1400));
+  beep(660, 0.09, 'sine', 0.05);
+  const nextRound = ()=>{
+    if(mgActive !== 'react') return;
+    if(round >= TOTAL_ROUNDS){
+      const reward = Math.floor((getClickPower() * 5 + getAutoPower() * 3) * mgScore / 10);
+      if(mgScore > (state.mgReactBest || 0)) state.mgReactBest = mgScore;
+      if(reward > 0) addCoins(reward);
+      state.cooldowns.react = Date.now() + MG3_COOLDOWN * 1000;
+      toast(t('toast.react', {p: mgScore, r: fmt(reward)}), 'good');
+      beep(1100, 0.15, 'sine', 0.05);
+      endMinigame(false); return;
+    }
+    round++;
+    el.mgTime.textContent = (TOTAL_ROUNDS - round + 1);
+    mgTrackTimeout(setTimeout(()=>{
+      if(mgActive !== 'react') return;
+      const play = el.mgPlay;
+      const size = 76;
+      const maxX = Math.max(10, play.clientWidth - size - 20);
+      const maxY = Math.max(10, play.clientHeight - size - 20);
+      const tEl = document.createElement('div');
+      tEl.className = 'mg-target';
+      tEl.style.left = (10 + Math.random()*maxX) + 'px';
+      tEl.style.top = (10 + Math.random()*maxY) + 'px';
+      tEl.style.width = size + 'px';
+      tEl.style.height = size + 'px';
+      tEl.textContent = '🎯';
+      const shownAt = Date.now(); let done = false;
+      const onClick = (e)=>{
+        e.preventDefault(); e.stopPropagation();
+        if(done || mgActive !== 'react') return;
+        done = true;
+        const react = Date.now() - shownAt;
+        const bonus = Math.max(0, Math.floor((1200 - react) / 60));
+        const pts = 10 + bonus;
+        mgScore += pts;
+        el.mgScore.textContent = mgScore;
+        const hit = document.createElement('div');
+        hit.className = 'mg-hit';
+        hit.textContent = '+' + pts;
+        const rect = tEl.getBoundingClientRect();
+        const pr = play.getBoundingClientRect();
+        hit.style.left = (rect.left - pr.left + size/2) + 'px';
+        hit.style.top = (rect.top - pr.top + size/2) + 'px';
+        play.appendChild(hit);
+        mgTrackTimeout(setTimeout(()=> hit.remove(), 750));
+        tEl.remove();
+        beep(800 + bonus * 8, 0.06, 'triangle', 0.04);
+        nextRound();
+      };
+      tEl.addEventListener('pointerdown', onClick);
+      play.appendChild(tEl);
+      mgTrackTimeout(setTimeout(()=>{ if(done) return; done = true; if(tEl.parentNode) tEl.remove(); nextRound(); }, 1400));
+    }, 350 + Math.random()*400));
+  };
+  nextRound();
+}
+
+function startBoss(isMega){
+  mgActive = isMega ? 'mega' : 'boss'; mgScore = 0;
+  const DURATION = isMega ? 12 : 15;
+  const clickPower = Math.max(1, getClickPower());
+  const bossHp = isMega
+    ? Math.max(1e8, Math.floor(clickPower * 80))
+    : Math.max(1e6, Math.floor(clickPower * 20));
+  let bossCur = bossHp, damageDealt = 0;
+  mgEndTime = Date.now() + DURATION * 1000;
+  el.mgTitle.textContent = (isMega ? '🐲 ' : '👹 ') + (isMega ? t('mg.mega.t') : t('mg.boss.t'));
+  el.mgOverlay.hidden = false;
+  el.mgScore.textContent = '0';
+  el.mgTime.textContent = DURATION;
+  el.mgTimerEl.classList.remove('low');
+  const emoji = isMega ? '🐲' : '👹';
+  el.mgPlay.innerHTML = `
+    <div class="boss-wrap">
+      <div class="boss-emoji" id="bossEmoji">${emoji}</div>
+      <div class="boss-hp-bar"><div class="boss-hp-fill" id="bossHpFill"></div></div>
+      <div class="boss-hp-text" id="bossHpText">${fmt(bossCur)} / ${fmt(bossHp)}</div>
+      <div style="font-size:11px;opacity:.5;margin-top:8px">${t('mg.boss.hint')}</div>
+    </div>`;
+  const bossEl = document.getElementById('bossEmoji');
+  const hpFill = document.getElementById('bossHpFill');
+  const hpText = document.getElementById('bossHpText');
+
+  const onHit = (e)=>{
+    e.preventDefault();
+    if(mgActive !== (isMega ? 'mega' : 'boss')) return;
+    const dmg = Math.max(1, getClickPower()) * (isMega ? 3 : 1);
+    bossCur -= dmg; damageDealt += dmg;
+    if(bossCur < 0) bossCur = 0;
+    hpFill.style.width = (bossCur / bossHp * 100) + '%';
+    hpText.textContent = fmt(bossCur) + ' / ' + fmt(bossHp);
+    el.mgScore.textContent = fmt(damageDealt);
+    bossEl.style.transform = 'scale(0.9)';
+    mgTrackTimeout(setTimeout(()=>{ if(bossEl) bossEl.style.transform = ''; }, 60));
+    beep(380 + Math.random()*200, 0.04, 'square', 0.02);
+
+    if(bossCur <= 0){
+      const reward = isMega
+        ? Math.floor(damageDealt * 25)
+        : Math.floor(damageDealt * 10);
+      addCoins(reward);
+      if(isMega){
+        state.megaBossKills = (state.megaBossKills || 0) + 1;
+        state.cooldowns.mega = Date.now() + MG5_COOLDOWN * 1000;
+        toast(t('toast.mega.win', {r: fmt(reward)}), 'good');
+      } else {
+        state.bossKills = (state.bossKills || 0) + 1;
+        state.cooldowns.boss = Date.now() + MG4_COOLDOWN * 1000;
+        toast(t('toast.boss.win', {r: fmt(reward)}), 'good');
+      }
+      beep(660, 0.1, 'sine', 0.05);
+      mgTrackTimeout(setTimeout(()=> beep(880, 0.12, 'sine', 0.05), 110));
+      mgTrackTimeout(setTimeout(()=> beep(1100, 0.18, 'sine', 0.05), 240));
+      endMinigame(false);
+    }
+  };
+
+  bossEl.addEventListener('pointerdown', onHit);
+
+  mgTickTimer = setInterval(()=>{
+    const left = Math.max(0, mgEndTime - Date.now());
+    el.mgTime.textContent = Math.ceil(left/1000);
+    if(left <= 5000) el.mgTimerEl.classList.add('low');
+    if(left <= 0){
+      const reward = isMega
+        ? Math.floor(damageDealt * 5)
+        : Math.floor(damageDealt * 3);
+      if(reward > 0) addCoins(reward);
+      if(isMega) state.cooldowns.mega = Date.now() + MG5_COOLDOWN * 1000;
+      else state.cooldowns.boss = Date.now() + MG4_COOLDOWN * 1000;
+      toast(t('toast.boss.lose', {r: fmt(reward)}), null);
+      endMinigame(false);
+    }
+  }, 100);
+}
+
+function prestigeGain(){
+  if(state.runCoins < 1e6) return 0;
+  const logRuns = Math.log10(state.runCoins);
+  return Math.max(0, Math.floor(Math.pow(logRuns - 6, 1.8)));
+}
+
+function doPrestige(){
+  const now = Date.now();
+  if(now - (state.lastPrestigeAt || 0) < PRESTIGE_COOLDOWN){ toast(t('toast.cd'), 'bad'); return; }
+  const gain = prestigeGain(); if(gain < 1) return;
+  state.prestigePoints += gain; state.prestiges += 1;
+  state.coins = 0; state.runCoins = 0; state.upgrades = {};
+  state.lastPrestigeAt = now;
+  beep(440, 0.15, 'sine', 0.05);
+  setTimeout(()=> beep(660, 0.15, 'sine', 0.05), 120);
+  setTimeout(()=> beep(880, 0.25, 'sine', 0.05), 240);
+  toast(t('toast.prestige', {g: gain, m: Math.pow(PRESTIGE_BASE, state.prestigePoints).toFixed(2)}), 'good');
+  renderTab(); updateHUD(); saveNow();
+  showFullscreenAd();
+}
+
+function checkAchievements(){
+  let changed = false;
+  for(const a of ACHIEVEMENTS){
+    if(state.achievements.includes(a.id)) continue;
+    let ok = false;
+    try{ ok = a.check(state); }catch(e){ ok = false; }
+    if(ok){
+      state.achievements.push(a.id); changed = true;
+      toast(t('toast.ach', {n: t('ach.' + a.id + '.n')}), 'good');
+      beep(1000, 0.1, 'triangle', 0.045);
+    }
+  }
+  if(changed){ if(currentTab === 'ach') renderTab(true); updateHUD(); save(); }
+}
+
+function doClick(x, y){
+  const power = getClickPower();
+  addCoins(power);
+  state.totalClicks++;
+  const zr = el.clickZone.getBoundingClientRect();
+  const existingFloats = el.clickZone.querySelectorAll('.float');
+  if (existingFloats.length < 14) {
+    const f = document.createElement('div');
+    f.className = 'float';
+    f.textContent = '+' + fmt(power);
+    f.style.left = (x - zr.left + (Math.random() - 0.5) * 46) + 'px';
+    f.style.top = (y - zr.top - 10 + (Math.random() - 0.5) * 24) + 'px';
+    el.clickZone.appendChild(f);
+    setTimeout(()=> f.remove(), 820);
+  }
+  el.clickBtn.classList.remove('pop'); void el.clickBtn.offsetWidth;
+  el.clickBtn.classList.add('pop');
+  beep(500 + Math.random()*140, 0.05, 'square', 0.02);
+  updateHUD();
+}
+
+let _lastTapMs = 0;
+el.clickBtn.addEventListener('pointerdown', (e)=>{ e.preventDefault(); _lastTapMs = Date.now(); doClick(e.clientX, e.clientY); });
+el.clickBtn.addEventListener('touchstart', (e)=>{
+  e.preventDefault();
+  if (Date.now() - _lastTapMs < 40) return;
+  _lastTapMs = Date.now();
+  const t = e.changedTouches && e.changedTouches[0];
+  doClick(t ? t.clientX : window.innerWidth/2, t ? t.clientY : window.innerHeight/2);
+}, { passive: false });
+el.clickBtn.addEventListener('contextmenu', (e)=> e.preventDefault());
+
+document.addEventListener('keydown', (e)=>{
+  if(e.code === 'Space' && !e.repeat && !mgActive){
+    e.preventDefault();
+    const r = el.clickBtn.getBoundingClientRect();
+    doClick(r.left + r.width/2, r.top + r.height/2);
+  }
+});
+
+document.querySelectorAll('.tab').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('.tab').forEach(b=> b.classList.remove('active'));
+    btn.classList.add('active');
+    currentTab = btn.dataset.tab;
+    el.tabContent.scrollTop = 0;
+    renderTab();
+  });
+});
+
+el.soundBtn.addEventListener('click', ()=>{
+  state.sound = !state.sound;
+  el.soundBtn.textContent = state.sound ? '🔊' : '🔇';
+  el.soundBtn.title = state.sound ? t('sound.on') : t('sound.off');
+  if(state.sound) beep(700, 0.08, 'sine', 0.04);
+  save();
+});
+
+let lastTime = performance.now();
+
+function loop(now){
+  const dt = Math.min((now - lastTime) / 1000, 1);
+  lastTime = now;
+  const auto = getAutoPower();
+  if(auto > 0) addCoins(auto * dt);
+  if(state.activeBuffs.length > 0){
+    const tNow = Date.now();
+    const before = state.activeBuffs.length;
+    state.activeBuffs = state.activeBuffs.filter(b => b.endsAt > tNow);
+    if(state.activeBuffs.length !== before) renderBuffsPanel();
+  }
+  drawBg(dt);
+  updateHUD();
+  requestAnimationFrame(loop);
+}
+
+setInterval(()=>{
+  refreshAffordability();
+  checkAchievements();
+  if(currentTab === 'prestige'){
+    const g = prestigeGain();
+    const now = Date.now();
+    const left = Math.max(0, (state.lastPrestigeAt || 0) + PRESTIGE_COOLDOWN - now);
+    const ready = left <= 0;
+    const gv = document.getElementById('prestigeGainVal');
+    const pb = document.getElementById('prestigeBtn');
+    if(gv) gv.textContent = g;
+    if(pb){
+      const canGo = ready && g >= 1;
+      pb.disabled = !canGo;
+      if(!ready) pb.textContent = t('p.reload');
+      else if(g < 1) pb.textContent = t('p.need');
+      else pb.textContent = t('btn.prestige') + ' (+' + g + ' ⭐)';
+    }
+  }
+}, 250);
+
+setInterval(()=>{ if(!mgActive){ renderBuffsPanel(); renderGamesPanel(); } }, 1500);
+setInterval(save, 10000);
+
+document.addEventListener('visibilitychange', ()=>{
+  if (document.hidden) { pauseAudio(true); saveNow(); }
+  else { pauseAudio(false); lastTime = performance.now(); }
+});
+window.addEventListener('blur', ()=>{ pauseAudio(true); saveNow(); });
+window.addEventListener('focus', ()=>{ pauseAudio(false); lastTime = performance.now(); });
+window.addEventListener('beforeunload', saveNow);
+window.addEventListener('pagehide', saveNow);
+window.addEventListener('resize', resizeBg);
+document.addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('dblclick', e => e.preventDefault(), {passive: false});
+
+async function boot(){
+  loadLocal();
+  setLang(detectLang());
+  applyLangToStaticUI();
+  el.soundBtn.textContent = state.sound ? '🔊' : '🔇';
+  applySkin();
+  buildCoin3D();
+  resizeBg();
+  renderTab();
+  renderBuffsPanel();
+  renderGamesPanel();
+  updateHUD();
+
+  const sdkPromise = initYandexSDK();
+  await Promise.race([sdkPromise, new Promise(r => setTimeout(r, 3000))]);
+
+  applyLangToStaticUI();
+  el.soundBtn.textContent = state.sound ? '🔊' : '🔇';
+  applySkin();
+  renderTab();
+  renderBuffsPanel();
+  renderGamesPanel();
+  updateHUD();
+
+  el.loader.classList.add('hide');
+  setTimeout(()=> { el.loader.style.display = 'none'; }, 500);
+
+  requestAnimationFrame((t)=>{ lastTime = t; loop(t); });
+
+  const langBtn = document.getElementById('langBtn');
+  if(langBtn) langBtn.addEventListener('click', openLangPicker);
+  const langClose = document.getElementById('langClose');
+  if(langClose) langClose.addEventListener('click', ()=>{
+    document.getElementById('langOverlay').hidden = true;
+  });
+
+  try {
+    if (ysdk && ysdk.deviceInfo && ysdk.deviceInfo.isMobile) {
+      el.ygBackBtn.classList.add('visible');
+      el.ygBackBtn.addEventListener('click', ()=>{
+        try { if (ysdk.features && ysdk.features.GameplayAPI) ysdk.features.GameplayAPI.stop(); } catch(e){}
+      });
+    }
+  } catch(e){}
+}
+
+
+/* === ДОБАВЛЕННЫЕ ФИЧИ: ОФЛАЙН-ДОХОД, КОМБО-ОГОНЬ, ЕЖЕДНЕВНАЯ НАГРАДА === */
+window._comboFireUntil = 0;
+let _comboVal = 0, _lastClickAt = 0;
+const _origDoClick = doClick;
+doClick = function(x, y) {
+  const now = Date.now();
+  if (now - _lastClickAt < 550) {
+    _comboVal = Math.min(100, _comboVal + 7);
+    if (_comboVal >= 100 && window._comboFireUntil <= now) {
+      window._comboFireUntil = now + 10000;
+      toast('🔥 РЕЖИМ ОГНЯ! ×2 к кликам на 10 сек!', 'good');
+      beep(980, 0.14, 'triangle', 0.06);
+    }
+  } else {
+    _comboVal = Math.max(0, _comboVal - 15);
+  }
+  _lastClickAt = now;
+  _origDoClick(x, y);
+};
+
+setInterval(() => {
+  const now = Date.now();
+  const wrap = document.getElementById('comboWrap');
+  const fill = document.getElementById('comboFill');
+  const lbl = document.getElementById('comboLbl');
+  if (!wrap || !fill || !lbl) return;
+  if (window._comboFireUntil > now) {
+    const left = Math.ceil((window._comboFireUntil - now) / 1000);
+    wrap.classList.add('fire');
+    fill.style.width = ((window._comboFireUntil - now) / 10000 * 100) + '%';
+    lbl.textContent = '🔥 ОГОНЬ ×2 (' + left + 'с)';
+  } else {
+    wrap.classList.remove('fire');
+    if (now - _lastClickAt > 700 && _comboVal > 0) _comboVal = Math.max(0, _comboVal - 4);
+    fill.style.width = _comboVal + '%';
+    lbl.textContent = _comboVal > 0 ? '⚡ Комбо ' + Math.round(_comboVal) + '%' : 'Кликай быстро для ×2 Огня';
+  }
+}, 120);
+
+function checkOfflineIncome() {
+  try {
+    const raw = localStorage.getItem(LOCAL_SAVE_KEY);
+    if (!raw) return;
+    const d = JSON.parse(raw);
+    if (!d || !d.lastSavedAt) return;
+    const diffSec = Math.floor((Date.now() - d.lastSavedAt) / 1000);
+    const auto = getAutoPower();
+    if (diffSec >= 30 && auto > 0) {
+      const capped = Math.min(diffSec, 8 * 3600);
+      const earned = Math.floor(auto * capped * 0.5);
+      if (earned > 0) {
+        addCoins(earned);
+        updateHUD();
+        save();
+        toast('🌙 Офлайн-доход: +' + fmt(earned) + ' монет!', 'good');
+      }
+    }
+  } catch(e) {}
+}
+
+function initDailyReward() {
+  const btn = document.getElementById('dailyBtn');
+  if (!btn) return;
+  const KEY = 'monetny_daily_v1';
+  function getDaily() {
+    try { return JSON.parse(localStorage.getItem(KEY) || '{"day":0,"last":0}'); } catch(e) { return {day:0,last:0}; }
+  }
+  function refreshBtn() {
+    const d = getDaily();
+    const ready = (Date.now() - d.last) >= 24 * 3600 * 1000;
+    btn.classList.toggle('claimed', !ready);
+    btn.textContent = ready ? ('🎁 День ' + ((d.day % 7) + 1)) : '✅ Награда';
+  }
+  btn.addEventListener('click', () => {
+    const d = getDaily();
+    const left = 24 * 3600 * 1000 - (Date.now() - d.last);
+    if (left > 0) {
+      const hrs = Math.ceil(left / 3600000);
+      toast('⏳ Следующая награда через ~' + hrs + ' ч.', null);
+      return;
+    }
+    const nextDay = (d.day % 7) + 1;
+    const reward = Math.max(250 * nextDay, Math.floor((getAutoPower() * 90 + getClickPower() * 40) * nextDay));
+    addCoins(reward);
+    localStorage.setItem(KEY, JSON.stringify({ day: nextDay, last: Date.now() }));
+    toast('🎁 Ежедневная награда (День ' + nextDay + '): +' + fmt(reward) + ' монет!', 'good');
+    beep(920, 0.14, 'triangle', 0.06);
+    updateHUD(); save(); refreshBtn();
+  });
+  refreshBtn();
+}
+
+const _origBoot = boot;
+boot = async function() {
+  await _origBoot();
+  checkOfflineIncome();
+  initDailyReward();
+};
+
+
+// Секретное событие: Золотой метеор + PortalCore
+let _portalClickBuf = 0;
+const _origDoClickV3 = doClick;
+doClick = function(x, y) {
+  _origDoClickV3(x, y);
+  _portalClickBuf++;
+  if (_portalClickBuf >= 10) {
+    _portalClickBuf = 0;
+    if (window.PortalCore) {
+      PortalCore.progressQuest('q_click_100', 10);
+      PortalCore.addXP(5, 0);
+      PortalCore.recordScore('match3', state.level);
+    }
+  }
+};
+
+function spawnGoldenMeteor() {
+  if (document.hidden || mgActive) return;
+  const m = document.createElement('div');
+  m.className = 'golden-meteor';
+  m.textContent = '☄️';
+  const startY = 15 + Math.random() * 60;
+  m.style.top = startY + 'vh';
+  m.style.left = '-80px';
+  document.body.appendChild(m);
+  let pos = -80;
+  const speed = 3.2 + Math.random() * 1.8;
+  let clicked = false;
+  m.addEventListener('pointerdown', (e) => {
+    e.stopPropagation();
+    if (clicked) return;
+    clicked = true;
+    const reward = Math.max(500, Math.floor((getClickPower() * 25 + getAutoPower() * 30)));
+    addCoins(reward);
+    toast('☄️ ЗОЛОТОЙ МЕТЕОР! +' + fmt(reward) + ' монет!', 'good');
+    beep(1040, 0.15, 'triangle', 0.06);
+    if (window.PortalCore) PortalCore.addXP(35, 8);
+    updateHUD(); save();
+    m.remove();
+  });
+  const timerId = setInterval(() => {
+    if (clicked) { clearInterval(timerId); return; }
+    pos += speed;
+    m.style.left = pos + 'px';
+    if (pos > window.innerWidth + 90) { clearInterval(timerId); m.remove(); }
+  }, 16);
+}
+setInterval(spawnGoldenMeteor, 52000);
+
+boot();
+</script>
+<script src="../../achievements-data.js"></script>
+<script>
+(function(){
+  if (!window.PortalCore) return;
+  PortalCore.startPlaytimeTracker('match3');
+  function checkAchs() {
+    try {
+      const u = PortalCore.unlockAchievement;
+
+      if (typeof state !== 'undefined') {
+        const clicks = state.totalClicks || 0;
+        const coins = Math.max(state.coins || 0, state.totalEarned || 0);
+        const lvl = state.level || 1;
+        const skins = (state.skins || []).length;
+        const pp = state.prestigePoints || 0;
+        const upgCnt = Object.values(state.upgrades || {}).reduce((a,b) => a + (b||0), 0);
+        const cps = (typeof getAutoPower === 'function' ? getAutoPower() : 0);
+        if (clicks >= 25) u('m3_01');
+        if (upgCnt >= 1) u('m3_02');
+        if (clicks >= 100) u('m3_03');
+        if (coins >= 1000) u('m3_04');
+        if (lvl >= 5) u('m3_05');
+        if (clicks >= 1000) u('m3_06');
+        if (coins >= 100000) u('m3_07');
+        if (skins >= 3) u('m3_08');
+        if (lvl >= 10) u('m3_09');
+        if (cps >= 500) u('m3_10');
+        if (coins >= 1000000) u('m3_11');
+        if (pp >= 1) u('m3_12');
+        if (clicks >= 5000) u('m3_13');
+        if (lvl >= 20) u('m3_14');
+        if (skins >= 7) u('m3_15');
+        if (coins >= 1000000000) u('m3_16');
+        if (clicks >= 10000) u('m3_17');
+        if (pp >= 10) u('m3_18');
+        if (lvl >= 40) u('m3_19');
+        if (skins >= 14) u('m3_20');
+      }
+
+    } catch(e) {}
+  }
+  setTimeout(checkAchs, 1200);
+  setInterval(checkAchs, 2000);
+})();
+</script>
+  
+</body>
+</html>

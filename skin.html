@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Редактор персонажа — ARCADE HUB</title>
+  <link rel="stylesheet" href="style.css?v=109">
+  <style>
+    body { margin: 0; background: #0b0e14; color: #f1f5f9; font-family: "Segoe UI", system-ui, sans-serif; min-height: 100vh; }
+    .skin-topbar {
+      display: flex; align-items: center; justify-content: space-between; gap: 14px;
+      padding: 13px 24px; background: #111620; border-bottom: 1px solid #222b3a; flex-wrap: wrap;
+    }
+    .tb-left { display: flex; align-items: center; gap: 14px; }
+    .back-btn {
+      display: inline-flex; align-items: center; gap: 7px; padding: 8px 14px; border-radius: 7px;
+      background: #182030; border: 1px solid #2a3548; color: #e2e8f0; text-decoration: none;
+      font-size: 13px; font-weight: 700; transition: 0.15s;
+    }
+    .back-btn:hover { border-color: #f59e0b; color: #fff; }
+    .tb-title { font-size: 18px; font-weight: 900; color: #fff; }
+    .tb-sub { font-size: 12px; color: #94a3b8; }
+
+    .skin-layout {
+      display: grid; grid-template-columns: 1.12fr 1fr; gap: 0;
+      height: calc(100vh - 61px); min-height: 580px;
+    }
+    @media (max-width: 920px) {
+      .skin-layout { grid-template-columns: 1fr; height: auto; }
+      .stage-wrap { height: 440px; }
+    }
+
+    .stage-wrap {
+      position: relative; background: radial-gradient(circle at 50% 42%, #1d293e 0%, #090d15 80%);
+      overflow: hidden; border-right: 1px solid #1f2937; cursor: grab;
+    }
+    .stage-wrap:active { cursor: grabbing; }
+    #skinCanvas { width: 100%; height: 100%; display: block; }
+    .stage-hint {
+      position: absolute; top: 14px; left: 16px; font-size: 11.5px; color: #cbd5e1;
+      background: rgba(11,14,20,0.82); padding: 6px 11px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.1);
+      pointer-events: none;
+    }
+    .cam-toggle {
+      position: absolute; top: 14px; right: 16px; padding: 7px 13px; border-radius: 7px;
+      border: 1px solid rgba(245,158,11,0.55); background: rgba(11,14,20,0.86);
+      color: #fde68a; font-size: 12px; font-weight: 800; cursor: pointer; transition: 0.14s;
+    }
+    .cam-toggle:hover { background: #f59e0b; color: #090d14; }
+    .anim-bar {
+      position: absolute; bottom: 18px; left: 50%; transform: translateX(-50%);
+      display: flex; gap: 6px; background: rgba(11,14,20,0.88); padding: 6px;
+      border-radius: 9px; border: 1px solid rgba(255,255,255,0.12); backdrop-filter: blur(6px);
+    }
+    .anim-btn {
+      padding: 6px 12px; border-radius: 6px; border: 1px solid transparent; background: transparent;
+      color: #94a3b8; font-size: 12px; font-weight: 800; cursor: pointer; transition: 0.14s;
+    }
+    .anim-btn:hover { color: #fff; }
+    .anim-btn.on { background: #f59e0b; color: #090d14; }
+
+    .editor-panel { display: flex; flex-direction: column; background: #10151f; overflow: hidden; }
+    .ed-tabs { display: flex; gap: 6px; padding: 13px 18px 10px; border-bottom: 1px solid #1e2736; flex-wrap: wrap; }
+    .ed-tab {
+      padding: 7px 12px; border-radius: 7px; border: 1px solid #263244; background: #161d2b;
+      color: #94a3b8; font-size: 12px; font-weight: 800; cursor: pointer; transition: 0.14s;
+    }
+    .ed-tab:hover { color: #fff; border-color: #475569; }
+    .ed-tab.on { background: #f59e0b; color: #090d14; border-color: #f59e0b; }
+
+    .ed-body { flex: 1; overflow-y: auto; padding: 16px 20px; }
+    .sec-head { font-size: 11px; font-weight: 800; letter-spacing: 1.3px; text-transform: uppercase; color: #94a3b8; margin: 14px 0 8px; }
+    .sec-head:first-child { margin-top: 0; }
+
+    .opt-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(122px, 1fr)); gap: 7px; }
+    .opt-btn {
+      padding: 9px 8px; border-radius: 8px; border: 1px solid #263244; background: #161d2b;
+      color: #e2e8f0; font-size: 12px; font-weight: 700; cursor: pointer; text-align: center; transition: 0.13s;
+    }
+    .opt-btn:hover { border-color: #f59e0b; background: #1d2738; }
+    .opt-btn.on { border-color: #f59e0b; background: rgba(245,158,11,0.18); color: #fde68a; }
+
+    .swatch-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .swatch {
+      width: 30px; height: 30px; border-radius: 50%; border: 2px solid #2a364a;
+      cursor: pointer; transition: transform 0.12s, border-color 0.12s;
+    }
+    .swatch:hover { transform: scale(1.12); }
+    .swatch.on { border-color: #fff; box-shadow: 0 0 0 2px #f59e0b; transform: scale(1.1); }
+    .color-inp { width: 32px; height: 32px; border: none; border-radius: 6px; background: transparent; cursor: pointer; }
+
+    .ed-footer {
+      padding: 13px 20px; border-top: 1px solid #1e2736; background: #0d121b;
+      display: flex; gap: 9px; align-items: center; flex-wrap: wrap;
+    }
+    .btn-save {
+      flex: 1; padding: 12px 18px; border-radius: 8px; border: none; background: #22c55e;
+      color: #05140a; font-size: 14px; font-weight: 900; cursor: pointer; transition: 0.15s;
+    }
+    .btn-save:hover { background: #4ade80; }
+    .btn-aux {
+      padding: 12px 14px; border-radius: 8px; border: 1px solid #2a364a; background: #161d2b;
+      color: #e2e8f0; font-size: 13px; font-weight: 800; cursor: pointer; transition: 0.15s;
+    }
+    .btn-aux:hover { border-color: #f59e0b; color: #fff; }
+    #saveStatus { font-size: 12.5px; font-weight: 700; color: #4ade80; min-height: 18px; width: 100%; }
+  </style>
+</head>
+<body>
+  <header class="skin-topbar">
+    <div class="tb-left">
+      <a class="back-btn" href="index.html">← На главную</a>
+      <div>
+        <div class="tb-title">Редактор персонажа</div>
+        <div class="tb-sub">Реалистичная анатомия, смена лица, эмоций, волос и экипировки для всех игр портала</div>
+      </div>
+    </div>
+    <a class="back-btn" href="profile.html">Открыть профиль</a>
+  </header>
+
+  <main class="skin-layout">
+    <div class="stage-wrap" id="stageWrap">
+      <div class="stage-hint">ЛКМ + тянуть — вращать · Колёсико — масштаб</div>
+      <button class="cam-toggle" id="btnCamToggle" type="button">🔍 Крупно: Лицо</button>
+      <canvas id="skinCanvas"></canvas>
+      <div class="anim-bar">
+        <button class="anim-btn on" data-anim="idle">Стойка</button>
+        <button class="anim-btn" data-anim="run">Бег</button>
+        <button class="anim-btn" data-anim="jump">Прыжок</button>
+        <button class="anim-btn" data-anim="wave">Приветствие</button>
+      </div>
+    </div>
+
+    <section class="editor-panel">
+      <div class="ed-tabs">
+        <button class="ed-tab on" data-tab="face">Лицо и Глаза</button>
+        <button class="ed-tab" data-tab="head">Волосы и Шляпа</button>
+        <button class="ed-tab" data-tab="eyewear">Очки и Маски</button>
+        <button class="ed-tab" data-tab="outfit">Одежда и Обувь</button>
+        <button class="ed-tab" data-tab="back">Спина</button>
+        <button class="ed-tab" data-tab="colors">Цвета</button>
+      </div>
+      <div class="ed-body" id="edBody"></div>
+      <div class="ed-footer">
+        <button class="btn-aux" id="btnRandom" type="button">Случайный</button>
+        <button class="btn-aux" id="btnReset" type="button">Сбросить</button>
+        <button class="btn-save" id="btnSave" type="button">Сохранить персонажа</button>
+        <div id="saveStatus"></div>
+      </div>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-config.js?v=109"></script>
+  <script src="achievements-data.js"></script>
+  <script src="portal-core.js?v=109"></script>
+  <script src="avatar-builder.js?v=109"></script>
+  <script>
+    const cfg = AvatarBuilder.getSavedAvatar();
+
+    const wrap = document.getElementById('stageWrap');
+    const canvas = document.getElementById('skinCanvas');
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
+    camera.position.set(0, 1.62, 1.45);
+    const camLook = new THREE.Vector3(0, 1.58, 0);
+    camera.lookAt(camLook);
+
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.7));
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.14;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+    // 3-Point Realistic Studio Lighting
+    scene.add(new THREE.HemisphereLight(0xeef6ff, 0x1e293b, 0.88));
+    const keyL = new THREE.DirectionalLight(0xfff5e4, 1.45);
+    keyL.position.set(2.8, 4.8, 3.8); keyL.castShadow = true; scene.add(keyL);
+    const fillL = new THREE.DirectionalLight(0x93c5fd, 0.55);
+    fillL.position.set(-3.5, 2.2, 2.5); scene.add(fillL);
+    const rimL = new THREE.DirectionalLight(0xf59e0b, 0.72);
+    rimL.position.set(-2.5, 3.5, -3.5); scene.add(rimL);
+
+    // Sleek Pedestal
+    const ped = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.95, 1.05, 0.14, 40),
+      new THREE.MeshStandardMaterial({ color: 0x151d2c, roughness: 0.3, metalness: 0.72 })
+    );
+    ped.position.y = -0.07; ped.receiveShadow = true; scene.add(ped);
+    const pedRing = new THREE.Mesh(
+      new THREE.TorusGeometry(0.96, 0.018, 8, 44).rotateX(Math.PI / 2),
+      new THREE.MeshBasicMaterial({ color: 0xf59e0b })
+    );
+    pedRing.position.y = 0.005; scene.add(pedRing);
+
+    let charObj = null, rotY = 0.12, animMode = 'idle';
+    let camMode = 'face'; // 'face' or 'full'
+    const targetCamPos = new THREE.Vector3(0, 1.64, 1.25);
+    const targetLook   = new THREE.Vector3(0, 1.60, 0);
+
+    function setCameraFocus(mode) {
+      camMode = mode;
+      const btn = document.getElementById('btnCamToggle');
+      if (mode === 'face') {
+        targetCamPos.set(0, 1.64, 1.22);
+        targetLook.set(0, 1.60, 0);
+        btn.textContent = '🧍 Показать в полный рост';
+      } else {
+        targetCamPos.set(0, 1.32, 3.45);
+        targetLook.set(0, 0.96, 0);
+        btn.textContent = '🔍 Крупно: Лицо';
+      }
+    }
+    setCameraFocus('face');
+    document.getElementById('btnCamToggle').onclick = () => setCameraFocus(camMode === 'face' ? 'full' : 'face');
+
+    function rebuildPreview() {
+      if (charObj) scene.remove(charObj.group);
+      charObj = AvatarBuilder.buildCharacter(THREE, cfg);
+      charObj.group.rotation.y = rotY;
+      scene.add(charObj.group);
+    }
+    rebuildPreview();
+
+    function resizeStage() {
+      const w = wrap.clientWidth || 500, h = wrap.clientHeight || 440;
+      camera.aspect = w / h; camera.updateProjectionMatrix();
+      renderer.setSize(w, h, false);
+    }
+    resizeStage();
+    window.addEventListener('resize', resizeStage);
+
+    let dragging = false, lastX = 0;
+    wrap.addEventListener('pointerdown', e => { dragging = true; lastX = e.clientX; });
+    window.addEventListener('pointerup', () => { dragging = false; });
+    window.addEventListener('pointermove', e => {
+      if (!dragging) return;
+      rotY += (e.clientX - lastX) * 0.012; lastX = e.clientX;
+    });
+    wrap.addEventListener('wheel', e => {
+      e.preventDefault();
+      targetCamPos.z = Math.max(0.85, Math.min(4.8, targetCamPos.z + e.deltaY * 0.002));
+    }, { passive: false });
+
+    document.querySelectorAll('.anim-btn').forEach(b => {
+      b.onclick = () => {
+        animMode = b.dataset.anim;
+        if (animMode !== 'idle') setCameraFocus('full');
+        document.querySelectorAll('.anim-btn').forEach(x => x.classList.toggle('on', x === b));
+      };
+    });
+
+    function animate(now) {
+      requestAnimationFrame(animate);
+      const t = now * 0.001;
+      camera.position.lerp(targetCamPos, 0.09);
+      camLook.lerp(targetLook, 0.09);
+      camera.lookAt(camLook);
+
+      if (charObj) {
+        if (!dragging && camMode === 'full' && animMode === 'idle') rotY += 0.0035;
+        charObj.group.rotation.y = rotY;
+        charObj.group.position.y = 0;
+        charObj.armL.rotation.set(0, 0, 0); charObj.armR.rotation.set(0, 0, 0);
+        charObj.legL.rotation.set(0, 0, 0); charObj.legR.rotation.set(0, 0, 0);
+        charObj.head.rotation.set(0, 0, 0);
+
+        if (animMode === 'idle') {
+          charObj.group.position.y = Math.sin(t * 2.1) * 0.012;
+          charObj.armL.rotation.z = -0.08 - Math.sin(t * 2.1) * 0.025;
+          charObj.armR.rotation.z = 0.08 + Math.sin(t * 2.1) * 0.025;
+          charObj.head.rotation.y = Math.sin(t * 0.9) * 0.07;
+        } else if (animMode === 'run') {
+          const s = Math.sin(t * 9.5);
+          charObj.group.position.y = Math.abs(s) * 0.07;
+          charObj.legL.rotation.x = s * 0.72; charObj.legR.rotation.x = -s * 0.72;
+          charObj.armL.rotation.x = -s * 0.68; charObj.armR.rotation.x = s * 0.68;
+          if (charObj.cape) charObj.cape.rotation.x = 0.45 + Math.abs(s) * 0.2;
+        } else if (animMode === 'jump') {
+          const j = Math.abs(Math.sin(t * 4.2));
+          charObj.group.position.y = j * 0.42;
+          charObj.armL.rotation.z = -0.45 - j * 0.85; charObj.armR.rotation.z = 0.45 + j * 0.85;
+          charObj.legL.rotation.x = -j * 0.35; charObj.legR.rotation.x = j * 0.35;
+        } else if (animMode === 'wave') {
+          charObj.armR.rotation.z = 2.65 + Math.sin(t * 9) * 0.25;
+          charObj.head.rotation.y = Math.sin(t * 2.5) * 0.14;
+        }
+      }
+      renderer.render(scene, camera);
+    }
+    requestAnimationFrame(animate);
+
+    const OPTIONS = {
+      faceShape: [['oval','Овальное'], ['sculpted','Скуластое'], ['strong','Мужественное'], ['narrow','Узкое']],
+      skin: ['#f6d4bc','#dfa680','#c68658','#a66a46','#7d4b31','#4d2d1d','#94a3b8','#38bdf8'],
+      eyes: [['normal','Обычные'], ['sharp','Прищур'], ['wide','Широкие'], ['cyber','Кибер-линзы'], ['hetero','Гетерохромия']],
+      eyeCol: ['#2563eb','#16a34a','#78350f','#64748b','#f59e0b','#dc2626','#a855f7','#38bdf8'],
+      brows: [['normal','Обычные'], ['thick','Густые'], ['angry','Хмурые'], ['arched','Изогнутые'], ['slit','С прорезью']],
+      mouth: [['neutral','Спокойный'], ['smirk','Ухмылка'], ['smile','Улыбка'], ['serious','Серьёзный'], ['confident','Уверенный']],
+      beard: [['none','Чистое лицо'], ['stubble','Щетина'], ['goatee','Бородка'], ['full','Полная борода'], ['mustache','Усы']],
+      mark: [['none','Нет'], ['eye_scar','Шрам на глазу'], ['cheek_scar','Шрам на щеке'], ['freckles','Веснушки'], ['bandage','Пластырь'], ['tattoo','Тату'], ['warpaint','Раскраска']],
+      hair: [['none','Лысый'], ['short','Короткая'], ['undercut','Андеркат'], ['spiky','Шипы'], ['mohawk','Ирокез'], ['long','Длинные'], ['ponytail','Хвост'], ['bob','Каре'], ['afro','Афро']],
+      hat:  [['none','Нет'], ['cap','Бейсболка'], ['beanie','Шапка'], ['helmet','Шлем с ПНВ'], ['crown','Корона'], ['fedora','Шляпа нуар'], ['headphones','Наушники']],
+      eyewear: [['none','Нет'], ['aviators','Авиаторы'], ['visor','Кибер-визор'], ['mask','Балаклава'], ['round','Круглые очки'], ['respirator','Респиратор'], ['eyepatch','Повязка']],
+      body: [['standard','Обычное'], ['athletic','Атлет'], ['slim','Стройное'], ['heavy','Крепыш']],
+      outfit: [['jacket','Куртка'], ['hoodie','Худи'], ['leather','Кожанка'], ['armor','Кибер-броня'], ['tactical','Разгрузка'], ['suit','Костюм'], ['jersey','Джерси']],
+      pantsStyle: [['jeans','Джинсы'], ['cargo','Карго'], ['sport','Спортивки'], ['tactical','Наколенники']],
+      shoes: [['sneakers','Кроссовки'], ['boots','Берцы'], ['cyber','Кибер-боты'], ['canvas','Кеды']],
+      back: [['none','Нет'], ['backpack','Рюкзак'], ['cape','Плащ'], ['jetpack','Джетпак'], ['wings','Меха-крылья'], ['katana','Катана'], ['skateboard','Скейтборд']]
+    };
+    const PALETTE = ['#111827','#1e3a8a','#dc2626','#16a34a','#f59e0b','#7c3aed','#0ea5e9','#ec4899','#f8fafc','#475569'];
+
+    let activeTab = 'face';
+    const edBody = document.getElementById('edBody');
+
+    function renderGrid(title, key, list) {
+      let html = `<div class="sec-head">${title}</div><div class="opt-grid">`;
+      list.forEach(([val, lbl]) => {
+        html += `<button class="opt-btn ${cfg[key] === val ? 'on' : ''}" data-k="${key}" data-v="${val}">${lbl}</button>`;
+      });
+      return html + '</div>';
+    }
+    function renderSwatches(title, key, colors) {
+      let html = `<div class="sec-head">${title}</div><div class="swatch-row">`;
+      colors.forEach(c => {
+        html += `<div class="swatch ${cfg[key].toLowerCase() === c.toLowerCase() ? 'on' : ''}" style="background:${c};" data-k="${key}" data-v="${c}"></div>`;
+      });
+      html += `<input type="color" class="color-inp" value="${cfg[key]}" data-ck="${key}" title="Свой цвет"></div>`;
+      return html;
+    }
+
+    function renderTab() {
+      let h = '';
+      if (activeTab === 'face') {
+        h += renderGrid('Форма лица', 'faceShape', OPTIONS.faceShape);
+        h += renderSwatches('Тон кожи / Материал', 'skin', OPTIONS.skin);
+        h += renderGrid('Глаза', 'eyes', OPTIONS.eyes);
+        h += renderSwatches('Цвет глаз', 'eyeCol', OPTIONS.eyeCol);
+        h += renderGrid('Брови', 'brows', OPTIONS.brows);
+        h += renderGrid('Рот / Эмоция', 'mouth', OPTIONS.mouth);
+        h += renderGrid('Борода и усы', 'beard', OPTIONS.beard);
+        h += renderGrid('Шрамы и особенности', 'mark', OPTIONS.mark);
+      } else if (activeTab === 'head') {
+        h += renderGrid('Причёска (9 моделей)', 'hair', OPTIONS.hair);
+        h += renderSwatches('Цвет волос и бороды', 'hairCol', ['#1a1412','#4a3022','#a16207','#eab308','#dc2626','#f8fafc','#0ea5e9','#a855f7']);
+        h += renderGrid('Головной убор (7 моделей)', 'hat', OPTIONS.hat);
+      } else if (activeTab === 'eyewear') {
+        h += renderGrid('Очки, визоры и маски (7 моделей)', 'eyewear', OPTIONS.eyewear);
+      } else if (activeTab === 'outfit') {
+        h += renderGrid('Телосложение', 'body', OPTIONS.body);
+        h += renderGrid('Верхняя одежда (7 моделей)', 'outfit', OPTIONS.outfit);
+        h += renderGrid('Штаны (4 стиля)', 'pantsStyle', OPTIONS.pantsStyle);
+        h += renderGrid('Обувь (4 модели)', 'shoes', OPTIONS.shoes);
+      } else if (activeTab === 'back') {
+        h += renderGrid('Аксессуар на спину (7 моделей)', 'back', OPTIONS.back);
+      } else {
+        h += renderSwatches('Основной цвет одежды', 'outfitCol', PALETTE);
+        h += renderSwatches('Акцентный цвет (полосы, визор, крылья, катана)', 'accentCol', PALETTE);
+        h += renderSwatches('Цвет штанов', 'pantsCol', PALETTE);
+        h += renderSwatches('Цвет обуви', 'shoesCol', PALETTE);
+      }
+      edBody.innerHTML = h;
+
+      edBody.querySelectorAll('[data-k]').forEach(el => {
+        el.onclick = () => { cfg[el.dataset.k] = el.dataset.v; rebuildPreview(); renderTab(); };
+      });
+      edBody.querySelectorAll('[data-ck]').forEach(inp => {
+        inp.oninput = () => { cfg[inp.dataset.ck] = inp.value; rebuildPreview(); };
+      });
+    }
+
+    document.querySelectorAll('.ed-tab').forEach(b => {
+      b.onclick = () => {
+        activeTab = b.dataset.tab;
+        document.querySelectorAll('.ed-tab').forEach(x => x.classList.toggle('on', x === b));
+        if (activeTab === 'face' || activeTab === 'head' || activeTab === 'eyewear') {
+          setCameraFocus('face');
+          rotY = 0.08;
+        } else {
+          setCameraFocus('full');
+          if (activeTab === 'back') rotY = Math.PI - 0.25;
+          else rotY = 0.22;
+        }
+        renderTab();
+      };
+    });
+
+    const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+    document.getElementById('btnRandom').onclick = () => {
+      cfg.body = pick(OPTIONS.body)[0];
+      cfg.faceShape = pick(OPTIONS.faceShape)[0];
+      cfg.skin = pick(OPTIONS.skin);
+      cfg.eyes = pick(OPTIONS.eyes)[0];
+      cfg.eyeCol = pick(OPTIONS.eyeCol);
+      cfg.brows = pick(OPTIONS.brows)[0];
+      cfg.mouth = pick(OPTIONS.mouth)[0];
+      cfg.beard = pick(OPTIONS.beard)[0];
+      cfg.mark = pick(OPTIONS.mark)[0];
+      cfg.hair = pick(OPTIONS.hair)[0];
+      cfg.hairCol = pick(['#1a1412','#4a3022','#eab308','#dc2626','#f8fafc','#0ea5e9']);
+      cfg.hat = pick(OPTIONS.hat)[0];
+      cfg.eyewear = pick(OPTIONS.eyewear)[0];
+      cfg.outfit = pick(OPTIONS.outfit)[0];
+      cfg.pantsStyle = pick(OPTIONS.pantsStyle)[0];
+      cfg.shoes = pick(OPTIONS.shoes)[0];
+      cfg.back = pick(OPTIONS.back)[0];
+      cfg.outfitCol = pick(PALETTE);
+      cfg.accentCol = pick(PALETTE);
+      cfg.pantsCol = pick(PALETTE);
+      cfg.shoesCol = pick(PALETTE);
+      rebuildPreview(); renderTab();
+    };
+    document.getElementById('btnReset').onclick = () => { Object.assign(cfg, AvatarBuilder.DEFAULT_AVATAR); rebuildPreview(); renderTab(); };
+    document.getElementById('btnSave').onclick = () => {
+      AvatarBuilder.saveAvatar(cfg);
+      try {
+        renderer.render(scene, camera);
+        const snap = canvas.toDataURL('image/png');
+        if (snap && snap.startsWith('data:image/png')) {
+          localStorage.setItem('arcade_hub_skin_photo_v1', snap);
+        }
+      } catch (e) {}
+      const st = document.getElementById('saveStatus');
+      st.textContent = '✓ Персонаж сохранён! Он активен во всех играх, кат-сценах и в профиле.';
+      setTimeout(() => { st.textContent = ''; }, 3800);
+    };
+
+    renderTab();
+    if (window.PortalCore && PortalCore.initCloudSession) {
+      PortalCore.initCloudSession().then(() => {
+        Object.assign(cfg, AvatarBuilder.getSavedAvatar());
+        rebuildPreview(); renderTab();
+      });
+    }
+  </script>
+</body>
+</html>

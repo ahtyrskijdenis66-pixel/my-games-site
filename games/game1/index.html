@@ -1,0 +1,1403 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Memory — Прогресс</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    background: radial-gradient(circle at top, #182032 0%, #0b0e14 75%);
+    font-family: 'Segoe UI', sans-serif;
+    color: #fff;
+    padding: 20px 15px;
+    user-select: none;
+    overflow-x: hidden;
+  }
+  
+  /* ==== Кнопка назад на портал ==== */
+  .back-to-portal-btn {
+    position: absolute;
+    top: 20px;
+    left: 20px;
+    z-index: 9999;
+    background: rgba(255, 255, 255, 0.1);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    color: #fff;
+    padding: 10px 16px;
+    border-radius: 12px;
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: bold;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+    transition: all 0.3s ease;
+  }
+  .back-to-portal-btn:hover {
+    background: linear-gradient(145deg, #ffd166, #ff9f1c);
+    color: #2b1055;
+    transform: translateY(-2px);
+    border-color: transparent;
+    box-shadow: 0 6px 20px rgba(255, 209, 102, 0.5);
+  }
+
+  h1 { font-weight: 300; letter-spacing: 4px; margin-bottom: 4px; font-size: 26px; }
+  .sub { color: #d0d0ff; font-size: 13px; margin-bottom: 16px; }
+
+  /* ==== Главное меню ==== */
+  #menu {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    flex: 1;
+    gap: 16px;
+    width: 100%;
+    max-width: 500px;
+    animation: fadeIn 0.5s ease;
+    margin-top: 40px; /* Отступ под кнопку назад */
+  }
+  #menu h1 { font-size: 48px; letter-spacing: 8px; margin: 0; }
+  #menu .tagline { color: #d0d0ff; font-size: 15px; margin-bottom: 20px; text-align: center; }
+
+  .menu-btn {
+    width: 260px;
+    padding: 16px 24px;
+    font-size: 17px;
+    border-radius: 16px;
+    border: none;
+    background: linear-gradient(145deg, #ffd166, #ff9f1c);
+    color: #2b1055;
+    font-weight: bold;
+    cursor: pointer;
+    transition: all 0.2s;
+    box-shadow: 0 8px 24px rgba(255,209,102,0.35);
+  }
+  .menu-btn:hover { transform: translateY(-3px); box-shadow: 0 12px 32px rgba(255,209,102,0.5); }
+  .menu-btn:active { transform: translateY(0); }
+  .menu-btn.secondary {
+    background: transparent;
+    color: #fff;
+    border: 2px solid rgba(255,255,255,0.35);
+    box-shadow: none;
+  }
+  .menu-btn.secondary:hover { background: rgba(255,255,255,0.1); box-shadow: none; }
+  .menu-btn.danger {
+    background: transparent;
+    color: #ff8a8a;
+    border: 2px solid rgba(255,82,82,0.55);
+    box-shadow: none;
+    margin-top: 8px;
+  }
+  .menu-btn.danger:hover { background: rgba(255,82,82,0.15); border-color: #ff5252; color: #fff; }
+
+  .menu-info {
+    margin-top: 10px;
+    font-size: 14px;
+    color: #d0d0ff;
+    text-align: center;
+    line-height: 1.8;
+  }
+  .menu-info b { color: #ffd166; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(15px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ==== Игровой экран ==== */
+  #game { display: none; flex-direction: column; align-items: center; width: 100%; margin-top: 40px; }
+  #game.active { display: flex; }
+  #menu.hidden { display: none; }
+
+  /* ==== Достижения ==== */
+  .achievements {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+    justify-content: center;
+    max-width: 620px;
+  }
+  .ach {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    background: rgba(255,255,255,0.08);
+    border: 2px solid rgba(255,255,255,0.15);
+    opacity: 0.3;
+    transition: all 0.3s;
+    cursor: help;
+  }
+  .ach.unlocked {
+    opacity: 1;
+    background: linear-gradient(145deg, #ffd166, #ff9f1c);
+    border-color: #ffd166;
+    box-shadow: 0 0 12px rgba(255,209,102,0.7);
+    animation: popIn 0.4s ease;
+  }
+  @keyframes popIn {
+    0% { transform: scale(0.3); }
+    70% { transform: scale(1.15); }
+    100% { transform: scale(1); }
+  }
+
+  /* ==== Карточка прогресса ==== */
+  .progress-card {
+    display: flex;
+    align-items: center;
+    gap: 22px;
+    background: linear-gradient(145deg, rgba(255,255,255,0.09), rgba(255,255,255,0.03));
+    border: 2px solid rgba(255,255,255,0.15);
+    border-radius: 20px;
+    padding: 16px 26px;
+    margin-bottom: 18px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+    backdrop-filter: blur(10px);
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .circle-wrap { position: relative; width: 92px; height: 92px; }
+  .circle-wrap svg { transform: rotate(-90deg); }
+  .circle-bg {
+    fill: none;
+    stroke: rgba(255,255,255,0.1);
+    stroke-width: 8;
+  }
+  .circle-fill {
+    fill: none;
+    stroke: url(#gradient);
+    stroke-width: 8;
+    stroke-linecap: round;
+    transition: stroke-dashoffset 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+    filter: drop-shadow(0 0 6px rgba(255,209,102,0.8));
+  }
+  .circle-text {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    font-weight: bold;
+    color: #ffd166;
+    line-height: 1;
+  }
+  .circle-text .pct {
+    font-size: 10px;
+    color: #d0d0ff;
+    margin-top: 3px;
+    letter-spacing: 1px;
+    font-weight: normal;
+  }
+  .progress-info {
+    text-align: left;
+    font-size: 14px;
+    line-height: 1.9;
+  }
+  .progress-info .line { display: flex; align-items: center; gap: 8px; }
+  .progress-info .dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+  .dot.done { background: #06d6a0; box-shadow: 0 0 8px #06d6a0; }
+  .dot.left { background: #ffd166; box-shadow: 0 0 8px #ffd166; }
+  .dot.star { background: #ffb703; box-shadow: 0 0 8px #ffb703; }
+  .dot.cur  { background: #4fc3f7; box-shadow: 0 0 8px #4fc3f7; }
+  .progress-info b { color: #fff; margin-left: 4px; }
+
+  /* ==== Инфо-панель уровня ==== */
+  .level-info {
+    margin-bottom: 12px;
+    font-size: 15px;
+    color: #d0d0ff;
+    text-align: center;
+    min-height: 42px;
+  }
+  .level-info b { color: #ffd166; }
+  .level-info .modifier {
+    display: inline-block;
+    padding: 2px 10px;
+    margin-top: 4px;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: bold;
+  }
+  .modifier.freeze { background: #4fc3f7; color: #111; }
+  .modifier.bomb   { background: #ff5252; color: #fff; }
+  .modifier.fog    { background: #757575; color: #fff; }
+
+  /* ==== Стата ==== */
+  .stats {
+    display: flex;
+    gap: 20px;
+    margin-bottom: 14px;
+    font-size: 15px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .stats span { color: #ffd166; font-weight: bold; }
+  .time.low { color: #ff5252 !important; animation: blink 0.7s infinite; }
+  @keyframes blink { 50% { opacity: 0.4; } }
+
+  /* ==== Доска ==== */
+  #board { display: grid; gap: 9px; perspective: 1200px; justify-content: center; }
+
+  .card {
+    width: 68px; height: 68px;
+    position: relative;
+    cursor: pointer;
+    transform-style: preserve-3d;
+    transition: transform 0.5s;
+  }
+  .card.flipped { transform: rotateY(180deg); }
+  .card.matched { animation: pulse 0.6s ease; }
+  .card.matched .front {
+    background: linear-gradient(145deg, #06d6a0, #04a87c);
+    box-shadow: 0 0 20px rgba(6,214,160,0.7);
+  }
+  .card.bomb .back {
+    background: linear-gradient(145deg, #b71c1c, #7f0000);
+    animation: bombPulse 1.2s infinite;
+  }
+  .card.bomb .back::after { content: '💣'; font-size: 30px; }
+  .card.bomb.revealed .front {
+    background: linear-gradient(145deg, #ff5252, #b71c1c);
+    box-shadow: 0 0 20px rgba(255,82,82,0.8);
+  }
+  @keyframes bombPulse {
+    0%, 100% { box-shadow: 0 6px 15px rgba(0,0,0,0.4); }
+    50% { box-shadow: 0 0 25px rgba(255,82,82,0.8); }
+  }
+  .card.frozen { pointer-events: none; filter: grayscale(0.7) brightness(0.6); }
+  .card.fogged .front { background: #2c2f33; color: transparent; }
+  .card.fogged .front::after { content: '🌫️'; color: #fff; font-size: 30px; }
+
+  .front, .back {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 32px;
+    border-radius: 12px;
+    backface-visibility: hidden;
+    box-shadow: 0 6px 15px rgba(0,0,0,0.4);
+  }
+  .back {
+    background: linear-gradient(145deg, #7b2ff7, #4a00e0);
+    color: rgba(255,255,255,0.35);
+    border: 2px solid rgba(255,255,255,0.15);
+  }
+  .back::after { content: '?'; font-size: 26px; }
+  .front {
+    background: #f5f5f5;
+    transform: rotateY(180deg);
+    border: 2px solid rgba(255,255,255,0.6);
+  }
+  @keyframes pulse {
+    0%, 100% { transform: rotateY(180deg) scale(1); }
+    50%      { transform: rotateY(180deg) scale(1.12); }
+  }
+
+  /* ==== Кнопки ==== */
+  .controls {
+    margin-top: 18px;
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  button {
+    padding: 10px 22px;
+    font-size: 15px;
+    border: none;
+    border-radius: 25px;
+    background: #ffd166;
+    color: #2b1055;
+    font-weight: bold;
+    cursor: pointer;
+    transition: transform 0.15s, background 0.2s;
+  }
+  button:hover { background: #ffbe0b; transform: translateY(-2px); }
+  button:active { transform: translateY(0); }
+  button.ghost {
+    background: transparent;
+    color: #fff;
+    border: 1px solid rgba(255,255,255,0.4);
+  }
+  button.ghost:hover { background: rgba(255,255,255,0.1); }
+
+  #message {
+    margin-top: 14px;
+    font-size: 19px;
+    font-weight: bold;
+    min-height: 26px;
+    color: #06d6a0;
+    text-shadow: 0 0 20px rgba(6,214,160,0.6);
+    text-align: center;
+  }
+
+  /* ==== Модалка ==== */
+  .overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.78);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 10000;
+    backdrop-filter: blur(6px);
+    padding: 20px;
+  }
+  .overlay.show { display: flex; }
+  .modal {
+    background: linear-gradient(145deg, #2b1055, #4a00e0);
+    padding: 30px 40px;
+    border-radius: 20px;
+    text-align: center;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.6);
+    border: 2px solid rgba(255,255,255,0.15);
+    max-width: 90vw;
+    animation: modalIn 0.35s ease;
+  }
+  @keyframes modalIn {
+    from { transform: scale(0.8); opacity: 0; }
+    to   { transform: scale(1); opacity: 1; }
+  }
+  .modal h2 {
+    font-size: 26px;
+    font-weight: 300;
+    letter-spacing: 2px;
+    margin-bottom: 12px;
+  }
+  .modal p { margin: 6px 0; font-size: 15px; color: #d0d0ff; }
+  .modal p span { color: #ffd166; font-weight: bold; }
+  .modal-btns {
+    margin-top: 22px;
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+  .modal-btns button.danger {
+    background: linear-gradient(145deg, #ff5252, #b71c1c);
+    color: #fff;
+  }
+  .modal-btns button.danger:hover { background: #ff5252; }
+
+  .stars { font-size: 42px; margin: 12px 0; letter-spacing: 6px; }
+  .stars .on  { color: #ffd166; text-shadow: 0 0 20px #ffd166; }
+  .stars .off { color: rgba(255,255,255,0.15); }
+
+  /* ==== Тост ==== */
+  .toast {
+    position: fixed;
+    top: 20px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-100px);
+    background: linear-gradient(145deg, #ffd166, #ff9f1c);
+    color: #2b1055;
+    padding: 12px 24px;
+    border-radius: 30px;
+    font-weight: bold;
+    font-size: 15px;
+    box-shadow: 0 10px 30px rgba(255,209,102,0.5);
+    z-index: 100000;
+    opacity: 0;
+    transition: all 0.5s cubic-bezier(0.68, -0.55, 0.27, 1.55);
+    pointer-events: none;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+
+  /* Конфетти частицы */
+  .confetti {
+    position: fixed;
+    width: 10px;
+    height: 10px;
+    pointer-events: none;
+    z-index: 99999;
+    border-radius: 50%;
+    animation: fall 1.5s ease-out forwards;
+  }
+  @keyframes fall {
+    0% { transform: translateY(0) scale(1); opacity: 1; }
+    100% { transform: translateY(200px) scale(0); opacity: 0; }
+  }
+
+  @media (max-width: 620px) {
+    .card { width: 52px; height: 52px; }
+    .front, .back { font-size: 24px; border-radius: 9px; }
+    .back::after { font-size: 20px; }
+    .progress-card { gap: 16px; padding: 12px 18px; }
+    .circle-wrap { width: 76px; height: 76px; }
+    .circle-text { font-size: 18px; }
+    .progress-info { font-size: 13px; }
+    .stats { gap: 12px; font-size: 13px; }
+    #menu h1 { font-size: 34px; letter-spacing: 5px; }
+    .menu-btn { width: 220px; }
+    .back-to-portal-btn { top: 10px; left: 10px; padding: 8px 12px; font-size: 12px; }
+  }
+
+  body.back-gold .card .back { background: linear-gradient(145deg, #f59e0b, #b45309); border-color: #fde68a; }
+  body.back-neon .card .back { background: linear-gradient(145deg, #ff00cc, #3333ff); border-color: #00f2fe; }
+  body.back-emerald .card .back { background: linear-gradient(145deg, #10b981, #047857); border-color: #6ee7b7; }
+  .theme-row { display:flex; gap:8px; justify-content:center; margin-top:4px; }
+  .t-chip { padding:6px 12px; border-radius:99px; font-size:12px; font-weight:700; cursor:pointer; background:rgba(255,255,255,0.1); border:1px solid rgba(255,255,255,0.25); color:#fff; }
+  .t-chip.on { background:#ffd166; color:#2b1055; border-color:#ffd166; }
+  #comboBadge { color:#ffbe0b; font-weight:800; }
+
+
+  @media (max-width: 900px) {
+    body { padding: 8px 8px 16px !important; justify-content: flex-start !important; }
+    .back-to-portal-btn {
+      position: static !important;
+      align-self: flex-start !important;
+      padding: 6px 10px !important;
+      font-size: 12px !important;
+      margin-bottom: 6px !important;
+    }
+    h1 { font-size: 18px !important; margin: 2px 0 6px !important; text-align: center !important; }
+    .controls, .stats, .hud, .toolbar, .level-bar {
+      flex-wrap: wrap !important;
+      justify-content: center !important;
+      gap: 6px !important;
+      margin-bottom: 8px !important;
+      font-size: 12px !important;
+    }
+    .board, .grid, #board, #gameBoard {
+      gap: 6px !important;
+      max-width: 96vw !important;
+      margin: 0 auto !important;
+    }
+    .card {
+      width: clamp(46px, 16vw, 68px) !important;
+      height: clamp(54px, 18vw, 78px) !important;
+      font-size: 22px !important;
+    }
+    button, select { padding: 6px 10px !important; font-size: 12px !important; }
+  }
+
+</style>
+</head>
+<body>
+
+<!-- Кнопка возврата на портал -->
+<button class="back-to-portal-btn" style="cursor:pointer;" onclick="goBackToPortal()">⬅ Назад</button>
+
+<!-- ==================== ГЛАВНОЕ МЕНЮ ==================== -->
+<div id="menu">
+  <h1>МАГИЯ ПАМЯТИ</h1>
+  <div class="tagline">20 уровней · бонусы · достижения</div>
+
+  <button class="menu-btn" onclick="startGame()">Играть</button>
+  <button class="menu-btn secondary" onclick="continueGame()" id="continueBtn">Продолжить</button>
+  <button class="menu-btn secondary" onclick="startEndlessMode()">Бесконечный режим</button>
+  <button class="menu-btn secondary" style="border-color:#fbbf24;color:#fbbf24;" onclick="startDailyChallenge()">Челлендж дня</button>
+  <div style="font-size:12px;color:#d0d0ff;margin-top:4px;">Рубашка карт:</div>
+  <div class="theme-row" id="backThemeRow">
+    <span class="t-chip on" data-bt="space" onclick="setBackTheme('space')">🌌 Космос</span>
+    <span class="t-chip" data-bt="gold" onclick="setBackTheme('gold')">✨ Золото</span>
+    <span class="t-chip" data-bt="neon" onclick="setBackTheme('neon')">⚡ Неон</span>
+    <span class="t-chip" data-bt="emerald" onclick="setBackTheme('emerald')">💎 Изумруд</span>
+  </div>
+  <button class="menu-btn danger" onclick="confirmExitGame()">Сбросить прогресс</button>
+
+  <div class="menu-info" id="menuInfo"></div>
+</div>
+
+<!-- ==================== ИГРА ==================== -->
+<div id="game">
+  <div class="achievements" id="achievementsBar"></div>
+
+  <div class="progress-card">
+    <div class="circle-wrap">
+      <svg width="92" height="92" viewBox="0 0 92 92">
+        <defs>
+          <linearGradient id="gradient" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#ffd166"/>
+            <stop offset="100%" stop-color="#06d6a0"/>
+          </linearGradient>
+        </defs>
+        <circle class="circle-bg" cx="46" cy="46" r="40"/>
+        <circle class="circle-fill" id="progressCircle" cx="46" cy="46" r="40"/>
+      </svg>
+      <div class="circle-text">
+        <span id="progressNum">0/20</span>
+        <span class="pct" id="progressPct">0%</span>
+      </div>
+    </div>
+
+    <div class="progress-info">
+      <div class="line"><span class="dot done"></span>Пройдено: <b id="doneCount">0</b></div>
+      <div class="line"><span class="dot left"></span>Осталось: <b id="leftCount">20</b></div>
+      <div class="line"><span class="dot cur"></span>Сейчас: <b id="curLevel">1</b></div>
+      <div class="line"><span class="dot star"></span>Звёзды: <b id="starCount">0 / 60</b></div>
+    </div>
+  </div>
+
+  <div class="level-info" id="levelInfo"></div>
+
+  <div class="stats">
+    <div>Ходы: <span id="moves">0</span></div>
+    <div>Пары: <span id="pairs">0</span> / <span id="total">0</span></div>
+    <div>Время: <span id="time" class="time">00:00</span></div>
+    <div>Комбо: <span id="comboBadge">×0</span></div>
+  </div>
+
+  <div id="board"></div>
+
+  <div id="message"></div>
+
+  <div class="controls">
+    <button class="ghost" onclick="exitToMenu()">🚪 Выход в меню</button>
+    <button class="ghost" onclick="useFreeze()" id="freezeBtn">❄️ Заморозка (0)</button>
+    <button class="ghost" onclick="usePeek()" id="peekBtn">👁️ Подглядеть (0)</button>
+  </div>
+</div>
+
+<!-- Модалка победы/поражения -->
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <h2 id="modalTitle">Уровень пройден!</h2>
+    <div class="stars" id="modalStars"></div>
+    <p>Ходы: <span id="modalMoves"></span></p>
+    <p>Время: <span id="modalTime"></span></p>
+    <p id="modalBest"></p>
+    <p id="modalReward"></p>
+    <div class="modal-btns">
+      <button onclick="nextLevel()" id="nextBtn">▶ Следующий</button>
+      <button class="ghost" onclick="closeModal(); exitToMenu()">🚪 В меню</button>
+    </div>
+  </div>
+</div>
+
+<!-- Модалка подтверждения выхода из игры -->
+<div class="overlay" id="confirmOverlay">
+  <div class="modal">
+    <h2>❌ Сбросить всё и выйти?</h2>
+    <p>Весь прогресс, звёзды и достижения будут <span>удалены</span>.</p>
+    <p>Вы вернетесь на главный портал.</p>
+    <div class="modal-btns">
+      <button class="danger" onclick="exitGameCompletely()">Сбросить и выйти</button>
+      <button class="ghost" onclick="closeConfirm()">Отмена</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="../../portal-core.js"></script>
+<script>
+/* ==================== КОНФИГ УРОВНЕЙ ==================== */
+const LEVELS = [
+  { pairs: 3,  cols: 3, time: 40,  name: 'Разминка',     modifier: null },
+  { pairs: 4,  cols: 4, time: 45,  name: 'Новичок',      modifier: null },
+  { pairs: 6,  cols: 4, time: 55,  name: 'Лёгкий',       modifier: null },
+  { pairs: 6,  cols: 4, time: 50,  name: 'Спешка',       modifier: null },
+  { pairs: 8,  cols: 4, time: 70,  name: 'Прогулка',     modifier: null },
+  { pairs: 8,  cols: 4, time: 65,  name: '❄️ Мороз',      modifier: 'freeze' },
+  { pairs: 10, cols: 5, time: 90,  name: 'Средний',      modifier: null },
+  { pairs: 10, cols: 5, time: 80,  name: '❄️ Ледник',     modifier: 'freeze' },
+  { pairs: 12, cols: 6, time: 100, name: 'Уверенный',    modifier: null },
+  { pairs: 12, cols: 6, time: 95,  name: '💣 Минное поле', modifier: 'bomb' },
+  { pairs: 15, cols: 6, time: 130, name: 'Сложный',      modifier: null },
+  { pairs: 15, cols: 6, time: 120, name: '💣 Бомбардир',  modifier: 'bomb' },
+  { pairs: 15, cols: 6, time: 130, name: '🌫️ Туман',      modifier: 'fog' },
+  { pairs: 18, cols: 6, time: 150, name: 'Эксперт',      modifier: null },
+  { pairs: 18, cols: 6, time: 145, name: '🌫️ Мгла',       modifier: 'fog' },
+  { pairs: 21, cols: 7, time: 170, name: 'Мастер',       modifier: null },
+  { pairs: 21, cols: 7, time: 160, name: '💣 Арсенал',    modifier: 'bomb' },
+  { pairs: 24, cols: 8, time: 200, name: 'Легенда',      modifier: null },
+  { pairs: 24, cols: 8, time: 190, name: '❄️ Антарктида', modifier: 'freeze' },
+  { pairs: 30, cols: 8, time: 240, name: '🏆 ЧЕМПИОН',    modifier: 'bomb' },
+];
+const MAX_STARS = LEVELS.length * 3;
+const STORAGE_KEY = 'memory_v5';
+
+const EMOJIS = ['🍎','🍌','🍇','🍓','🍑','🍍','🥝','🍒','🍉','🥥','🍋','🍊',
+                '🐶','🐱','🐼','🦊','🐸','🐵','🦁','🐯','🐨','🐮','🐷','🐔',
+                '⭐','🌙','☀️','⚡','🔥','💧','🌸','🍄'];
+
+/* ==================== ДОСТИЖЕНИЯ ==================== */
+const ACHIEVEMENTS = [
+  { id: 'first',    icon: '🎯', title: 'Первый шаг',     desc: 'Пройди 1-й уровень' },
+  { id: 'perfect',  icon: '⭐', title: 'Идеально',       desc: '3 звезды на уровне' },
+  { id: 'nomiss',   icon: '🧠', title: 'Без ошибок',     desc: 'Идеальные ходы (2×N)' },
+  { id: 'speed',    icon: '⚡', title: 'Скорость',       desc: 'Пройти уровень за 15 сек' },
+  { id: 'five',     icon: '🖐️', title: 'Половина',       desc: 'Пройди 10 уровней' },
+  { id: 'all',      icon: '👑', title: 'Король памяти',  desc: 'Пройди все 20 уровней' },
+  { id: 'star30',   icon: '🌟', title: 'Звёздный',       desc: 'Собери 30 звёзд' },
+  { id: 'star60',   icon: '💫', title: 'Созвездие',      desc: 'Собери 60 звёзд' },
+  { id: 'nofreeze', icon: '🥶', title: 'Морозостойкий',  desc: 'Пройди ❄️ уровень без заморозки' },
+  { id: 'survivor', icon: '💪', title: 'Выживший',       desc: 'Пройди 💣 уровень' },
+];
+
+/* ==================== СОСТОЯНИЕ ==================== */
+let currentLevel = 0;
+let unlocked     = 1;
+let completed    = {};
+let achievements = {};
+let freezes      = 1;
+let peeks        = 1;
+
+let deck = [];
+let flipped = [];
+let matchedPairs = 0;
+let moves = 0;
+let lock = false;
+let timer = null;
+let seconds = 0;
+let timeLimit = 0;
+let gameWon = false;
+let frozen = false;
+let usedFreezeThisLevel = false;
+let gameActive = false;
+
+/* ==================== DOM ==================== */
+const menuEl     = document.getElementById('menu');
+const gameEl     = document.getElementById('game');
+const boardEl    = document.getElementById('board');
+const movesEl    = document.getElementById('moves');
+const pairsEl    = document.getElementById('pairs');
+const totalEl    = document.getElementById('total');
+const timeEl     = document.getElementById('time');
+const msgEl      = document.getElementById('message');
+const levelInfo  = document.getElementById('levelInfo');
+const achBar     = document.getElementById('achievementsBar');
+const overlay    = document.getElementById('overlay');
+const confirmOv  = document.getElementById('confirmOverlay');
+const toastEl    = document.getElementById('toast');
+const freezeBtn  = document.getElementById('freezeBtn');
+const peekBtn    = document.getElementById('peekBtn');
+const circleFill = document.getElementById('progressCircle');
+
+/* ==================== ЗВУК ==================== */
+let audioCtx = null;
+function beep(freq, duration = 0.08, type = 'sine', vol = 0.08) {
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.value = freq;
+    gain.gain.value = vol;
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
+    osc.stop(audioCtx.currentTime + duration);
+  } catch(e) {}
+}
+const sfx = {
+  flip:  () => beep(600, 0.06, 'triangle', 0.05),
+  match: () => { beep(800, 0.1); setTimeout(() => beep(1100, 0.12), 80); },
+  miss:  () => beep(200, 0.15, 'sawtooth', 0.06),
+  win:   () => { [523,659,784,1046].forEach((f,i) => setTimeout(() => beep(f, 0.15), i*90)); },
+  lose:  () => { [400,300,200].forEach((f,i) => setTimeout(() => beep(f, 0.2, 'sawtooth'), i*150)); },
+  bomb:  () => beep(120, 0.3, 'square', 0.1),
+  ach:   () => { [660,880,1320].forEach((f,i) => setTimeout(() => beep(f, 0.12), i*100)); },
+  exit:  () => { [500,350,200,100].forEach((f,i) => setTimeout(() => beep(f, 0.25, 'sine', 0.08), i*180)); },
+};
+
+/* ==================== СОХРАНЕНИЕ ==================== */
+function saveProgress() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      unlocked, completed, achievements, currentLevel, freezes, peeks
+    }));
+  } catch(e) {}
+}
+function loadProgress() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return;
+    const d = JSON.parse(raw);
+    unlocked     = d.unlocked     || 1;
+    completed    = d.completed    || {};
+    achievements = d.achievements || {};
+    currentLevel = d.currentLevel || 0;
+    freezes      = d.freezes      ?? 1;
+    peeks        = d.peeks        ?? 1;
+  } catch(e) {}
+}
+function clearProgress() {
+  try { localStorage.removeItem(STORAGE_KEY); } catch(e) {}
+}
+
+/* ==================== УТИЛИТЫ ==================== */
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+function formatTime(s) {
+  const m = String(Math.floor(s / 60)).padStart(2, '0');
+  const ss = String(s % 60).padStart(2, '0');
+  return `${m}:${ss}`;
+}
+function showToast(text) {
+  toastEl.textContent = text;
+  toastEl.classList.add('show');
+  clearTimeout(toastEl._t);
+  toastEl._t = setTimeout(() => toastEl.classList.remove('show'), 2200);
+}
+// Эффект конфетти
+function spawnConfetti() {
+  const colors = ['#ffd166', '#06d6a0', '#ff5252', '#4fc3f7', '#7b2ff7'];
+  for (let i = 0; i < 40; i++) {
+    const el = document.createElement('div');
+    el.className = 'confetti';
+    el.style.left = 50 + (Math.random() * 40 - 20) + 'vw';
+    el.style.top = 30 + (Math.random() * 20 - 10) + 'vh';
+    el.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+    const xDist = (Math.random() * 300 - 150) + 'px';
+    const yDist = (Math.random() * 200 + 100) + 'px';
+    el.style.setProperty('--x', xDist);
+    el.style.setProperty('--y', yDist);
+    el.style.animation = `fall ${1 + Math.random()}s cubic-bezier(.25,.8,.25,1) forwards`;
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 2000);
+  }
+}
+
+/* ==================== ГЛАВНОЕ МЕНЮ ==================== */
+function showMenu() {
+  gameActive = false;
+  clearInterval(timer);
+  timer = null;
+  menuEl.classList.remove('hidden');
+  gameEl.classList.remove('active');
+  updateMenuInfo();
+}
+
+function updateMenuInfo() {
+  const done = Object.keys(completed).length;
+  const stars = countStars();
+  const total = LEVELS.length;
+
+  document.getElementById('menuInfo').innerHTML =
+    `Пройдено: <b>${done} / ${total}</b> · Звёзды: <b>${stars} / ${MAX_STARS}</b>`;
+
+  const continueBtn = document.getElementById('continueBtn');
+  continueBtn.style.display = done > 0 ? 'inline-block' : 'none';
+}
+
+function startGame() {
+  endlessMode = false; dailyMode = false;
+  menuEl.classList.add('hidden');
+  gameEl.classList.add('active');
+  gameActive = true;
+  startLevel();
+}
+
+function continueGame() {
+  endlessMode = false; dailyMode = false;
+  menuEl.classList.add('hidden');
+  gameEl.classList.add('active');
+  gameActive = true;
+  startLevel();
+}
+
+function exitToMenu() {
+  closeModal();
+  clearInterval(timer);
+  timer = null;
+  gameActive = false;
+  saveProgress();
+  showMenu();
+}
+
+/* ==================== ПОЛНЫЙ ВЫХОД ИЗ ИГРЫ ==================== */
+function confirmExitGame() {
+  confirmOv.classList.add('show');
+}
+function closeConfirm() {
+  confirmOv.classList.remove('show');
+}
+function exitGameCompletely() {
+  confirmOv.classList.remove('show');
+  sfx.exit();
+
+  clearInterval(timer);
+  timer = null;
+  gameActive = false;
+
+  // Удаляем сохранение
+  clearProgress();
+
+  // И красиво перенаправляем на портал вместо попытки закрытия окна!
+  goBackToPortal();
+}
+
+/* ==================== ПРОГРЕСС-КАРТОЧКА ==================== */
+function renderProgress() {
+  const total = LEVELS.length;
+  const done  = Object.keys(completed).length;
+  const left  = total - done;
+  const stars = Object.values(completed).reduce((s, l) => s + (l.stars || 0), 0);
+  const pct   = Math.round((done / total) * 100);
+
+  document.getElementById('progressNum').textContent = `${done}/${total}`;
+  document.getElementById('progressPct').textContent = `${pct}%`;
+  document.getElementById('doneCount').textContent   = done;
+  document.getElementById('leftCount').textContent   = left;
+  document.getElementById('curLevel').textContent    = currentLevel + 1;
+  document.getElementById('starCount').textContent   = `${stars} / ${MAX_STARS}`;
+
+  const r = 40;
+  const C = 2 * Math.PI * r;
+  circleFill.style.strokeDasharray = C;
+  circleFill.style.strokeDashoffset = C * (1 - done / total);
+}
+
+/* ==================== ДОСТИЖЕНИЯ ==================== */
+function renderAchievements() {
+  achBar.innerHTML = '';
+  ACHIEVEMENTS.forEach(a => {
+    const el = document.createElement('div');
+    el.className = 'ach' + (achievements[a.id] ? ' unlocked' : '');
+    el.textContent = a.icon;
+    el.title = `${a.title} — ${a.desc}`;
+    achBar.appendChild(el);
+  });
+}
+function unlock(id) {
+  if (achievements[id]) return;
+  achievements[id] = true;
+  sfx.ach();
+  const a = ACHIEVEMENTS.find(x => x.id === id);
+  if (a) showToast(`🏅 Достижение: ${a.title}`);
+  renderAchievements();
+  saveProgress();
+}
+function countStars() {
+  return Object.values(completed).reduce((s, l) => s + (l.stars || 0), 0);
+}
+function checkAchievements() {
+  const stars = countStars();
+  const clearedCount = Object.keys(completed).length;
+  if (clearedCount >= 1) unlock('first');
+  if (clearedCount >= 10) unlock('five');
+  if (clearedCount >= LEVELS.length) unlock('all');
+  if (stars >= 30) unlock('star30');
+  if (stars >= 60) unlock('star60');
+}
+
+/* ==================== СТАРТ УРОВНЯ ==================== */
+function startLevel() {
+  const cfg = LEVELS[currentLevel];
+  timeLimit = cfg.time;
+  gameWon = false;
+  lock = false;
+  frozen = false;
+  usedFreezeThisLevel = false;
+  flipped = [];
+  matchedPairs = 0;
+  moves = 0;
+  comboStreak = 0;
+  const _cb = document.getElementById("comboBadge"); if (_cb) _cb.textContent = "×0";
+  seconds = 0;
+  clearInterval(timer);
+  timer = null;
+
+  msgEl.textContent = '';
+  msgEl.style.color = '#06d6a0';
+  movesEl.textContent = 0;
+  pairsEl.textContent = 0;
+  totalEl.textContent = cfg.pairs;
+  timeEl.textContent = `00:00 / ${formatTime(cfg.time)}`;
+  timeEl.classList.remove('low');
+
+  let modHtml = '';
+  if (cfg.modifier === 'freeze') modHtml = '<div class="modifier freeze">❄️ Заморозка при неверной паре</div>';
+  if (cfg.modifier === 'bomb')   modHtml = '<div class="modifier bomb">💣 Бомба отнимает 5 сек</div>';
+  if (cfg.modifier === 'fog')    modHtml = '<div class="modifier fog">🌫️ Совпавшие пары туманятся</div>';
+
+  levelInfo.innerHTML = `Уровень <b>${currentLevel + 1} / ${LEVELS.length}</b> — ${cfg.name} ·
+    Пар: <b>${cfg.pairs}</b> ·
+    Лимит: <b>${formatTime(cfg.time)}</b><br>${modHtml}`;
+
+  const chosen = shuffle([...EMOJIS]).slice(0, cfg.pairs);
+  deck = shuffle([...chosen, ...chosen]).map(e => ({
+    emoji: e, matched: false, bomb: false, fogged: false,
+  }));
+
+  if (cfg.modifier === 'bomb') {
+    const bombCount = currentLevel >= 16 ? 2 : 1;
+    const indices = shuffle([...Array(deck.length).keys()]).slice(0, bombCount);
+    indices.forEach(i => { deck[i].bomb = true; });
+  }
+
+  const rows = Math.ceil(deck.length / cfg.cols);
+  const availH = Math.max(260, window.innerHeight - 255);
+  const availW = Math.max(260, Math.min(window.innerWidth - 40, 620));
+  const cardSz = Math.max(46, Math.min(76, Math.floor(Math.min((availW - (cfg.cols - 1) * 10) / cfg.cols, (availH - (rows - 1) * 10) / rows))));
+  boardEl.style.gridTemplateColumns = `repeat(${cfg.cols}, ${cardSz}px)`;
+  boardEl.style.setProperty('--card-sz', cardSz + 'px');
+
+  renderBoard();
+  renderProgress();
+  renderAchievements();
+  updateButtons();
+  saveProgress();
+}
+
+/* ==================== ОТРИСОВКА ДОСКИ ==================== */
+function renderBoard() {
+  boardEl.innerHTML = '';
+  deck.forEach((card, idx) => {
+    const el = document.createElement('div');
+    el.className = 'card';
+    el.dataset.idx = idx;
+
+    const front = document.createElement('div');
+    front.className = 'front';
+    front.textContent = card.bomb ? '💥' : card.emoji;
+
+    const back = document.createElement('div');
+    back.className = 'back';
+
+    el.appendChild(back);
+    el.appendChild(front);
+
+    if (card.matched) el.classList.add('flipped', 'matched');
+    if (flipped.includes(idx)) el.classList.add('flipped');
+    if (card.bomb) el.classList.add('bomb');
+    if (card.fogged) el.classList.add('fogged');
+    if (frozen) el.classList.add('frozen');
+
+    el.onclick = () => flipCard(idx);
+    boardEl.appendChild(el);
+  });
+}
+
+/* ==================== ЛОГИКА ==================== */
+function cfg_modifier() { return LEVELS[currentLevel].modifier; }
+
+function flipCard(idx) {
+  if (!gameActive) return;
+  if (lock || gameWon || frozen || flipped.length >= 2) return;
+  if (deck[idx].matched) return;
+  if (flipped.includes(idx)) return;
+
+  flipped.push(idx);
+  if (!timer) startTimer();
+  sfx.flip();
+
+  boardEl.children[idx].classList.add('flipped');
+
+  if (deck[idx].bomb) {
+    lock = true;
+    setTimeout(() => {
+      sfx.bomb();
+      seconds = Math.min(seconds + 5, timeLimit - 1);
+      timeEl.textContent = `${formatTime(seconds)} / ${formatTime(timeLimit)}`;
+      msgEl.textContent = '💣 Бомба! −5 секунд';
+      msgEl.style.color = '#ff5252';
+      deck[idx].matched = true;
+      boardEl.children[idx].classList.add('matched', 'revealed');
+      flipped = flipped.filter(i => i !== idx);
+      lock = false;
+      checkWin();
+    }, 500);
+    return;
+  }
+
+  if (flipped.length === 2) {
+    moves++;
+    movesEl.textContent = moves;
+    lock = true;
+
+    const [a, b] = flipped;
+    if (deck[a].emoji === deck[b].emoji) {
+      setTimeout(() => {
+        deck[a].matched = true;
+        deck[b].matched = true;
+        boardEl.children[a].classList.add('matched');
+        boardEl.children[b].classList.add('matched');
+        sfx.match();
+        matchedPairs++;
+        pairsEl.textContent = matchedPairs;
+        comboStreak++;
+        const _cb = document.getElementById('comboBadge');
+        if (_cb) _cb.textContent = '×' + comboStreak;
+        if (comboStreak >= 2) {
+          seconds = Math.max(0, seconds - 3);
+          timeEl.textContent = `${formatTime(seconds)} / ${formatTime(timeLimit)}`;
+          showToast(`🔥 Комбо ×${comboStreak}! +3 сек`);
+        }
+
+        if (cfg_modifier() === 'fog') {
+          deck[a].fogged = true;
+          deck[b].fogged = true;
+          boardEl.children[a].classList.add('fogged');
+          boardEl.children[b].classList.add('fogged');
+        }
+
+        flipped = [];
+        lock = false;
+        msgEl.textContent = '';
+        checkWin();
+      }, 400);
+    } else {
+      sfx.miss(); comboStreak = 0; const _cbm = document.getElementById("comboBadge"); if (_cbm) _cbm.textContent = "×0";
+      const isFreeze = cfg_modifier() === 'freeze';
+      if (isFreeze) {
+        frozen = true;
+        boardEl.querySelectorAll('.card').forEach(c => c.classList.add('frozen'));
+        msgEl.textContent = '❄️ Заморожено на 2 секунды';
+        msgEl.style.color = '#4fc3f7';
+      }
+      setTimeout(() => {
+        boardEl.children[a].classList.remove('flipped');
+        boardEl.children[b].classList.remove('flipped');
+        flipped = [];
+        lock = false;
+        if (isFreeze) {
+          frozen = false;
+          boardEl.querySelectorAll('.card').forEach(c => c.classList.remove('frozen'));
+          msgEl.textContent = '';
+        }
+      }, isFreeze ? 2900 : 900);
+    }
+  }
+}
+
+/* ==================== ТАЙМЕР ==================== */
+function startTimer() {
+  timer = setInterval(() => {
+    seconds++;
+    timeEl.textContent = `${formatTime(seconds)} / ${formatTime(timeLimit)}`;
+    if (timeLimit - seconds <= 10) timeEl.classList.add('low');
+    if (seconds >= timeLimit) {
+      clearInterval(timer);
+      timer = null;
+      gameOver();
+    }
+  }, 1000);
+}
+
+/* ==================== ПОБЕДА / ПРОИГРЫШ ==================== */
+function checkWin() {
+  if (dailyMode) {
+    if (matchedPairs !== deck.length / 2) return;
+    gameWon = true; clearInterval(timer); timer = null;
+    sfx.win(); spawnConfetti();
+    if (window.PortalCore) {
+      PortalCore.progressQuest('q_puzzle_win', 1);
+      PortalCore.addXP(75, 20);
+      PortalCore.recordScore('game1', Object.keys(completed).length + 1);
+    }
+    showModal(true, 3, '📅 Челлендж дня пройден! +75 XP и +20 жетонов!');
+    return;
+  }
+  if (endlessMode) {
+    if (matchedPairs !== deck.length / 2) return;
+    gameWon = true; clearInterval(timer); timer = null;
+    if (endlessRound > endlessBest) {
+      endlessBest = endlessRound;
+      try { localStorage.setItem('memory_endless_best', String(endlessBest)); } catch(e) {}
+    }
+    sfx.win(); spawnConfetti();
+    showModal(true, 3, `♾️ Раунд ${endlessRound} пройден! Рекорд: ${endlessBest}`);
+    return;
+  }
+  if (matchedPairs !== LEVELS[currentLevel].pairs) return;
+  gameWon = true;
+  clearInterval(timer);
+  timer = null;
+
+  const stars = calcStars();
+  const prev = completed[currentLevel];
+  const improved = !prev || prev.stars < stars;
+  if (improved) completed[currentLevel] = { stars, moves, time: seconds };
+
+  if (currentLevel + 1 < LEVELS.length) {
+    unlocked = Math.max(unlocked, currentLevel + 2);
+  }
+
+  let rewardText = '';
+  if (stars === 3 && Math.random() < 0.6) {
+    freezes++;
+    rewardText = '🎁 Получена заморозка!';
+  } else if (stars >= 2 && Math.random() < 0.5) {
+    peeks++;
+    rewardText = '🎁 Получено подглядывание!';
+  }
+
+  if (stars === 3) unlock('perfect');
+  const idealMoves = LEVELS[currentLevel].pairs * 2;
+  if (moves === idealMoves) unlock('nomiss');
+  if (seconds <= 15) unlock('speed');
+  if (cfg_modifier() === 'bomb') unlock('survivor');
+  if (cfg_modifier() === 'freeze' && !usedFreezeThisLevel) unlock('nofreeze');
+  checkAchievements();
+
+  sfx.win();
+  spawnConfetti(); // Активируем конфетти!
+  saveProgress();
+  renderProgress();
+  if (window.PortalCore) { PortalCore.progressQuest("q_puzzle_win", 1); PortalCore.addXP(30, 5); PortalCore.recordScore("game1", Object.keys(completed).length); }
+  showModal(true, stars, rewardText);
+  updateButtons();
+}
+
+function calcStars() {
+  const cfg = LEVELS[currentLevel];
+  const timeRatio = seconds / cfg.time;
+  const idealMoves = cfg.pairs * 2;
+  const moveRatio = moves / (idealMoves * 1.6);
+  const score = (1 - timeRatio) * 0.5 + (1 - moveRatio) * 0.5;
+  if (score >= 0.45) return 3;
+  if (score >= 0.2)  return 2;
+  return 1;
+}
+
+function gameOver() {
+  lock = true;
+  gameWon = true;
+  msgEl.textContent = '⏰ Время вышло!';
+  msgEl.style.color = '#ff5252';
+  sfx.lose();
+  showModal(false, 0, '');
+}
+
+function showModal(won, stars, rewardText) {
+  document.getElementById('modalTitle').textContent =
+    won ? `Уровень ${currentLevel + 1} пройден!` : 'Время вышло 😢';
+
+  const starsHtml = [1,2,3].map(i =>
+    `<span class="${i <= stars ? 'on' : 'off'}">★</span>`
+  ).join('');
+  document.getElementById('modalStars').innerHTML = won ? starsHtml : '';
+
+  document.getElementById('modalMoves').textContent = moves;
+  document.getElementById('modalTime').textContent = formatTime(seconds);
+
+  const best = completed[currentLevel];
+  document.getElementById('modalBest').innerHTML = won && best
+    ? `Лучший результат: <span>${best.moves} ходов</span>, <span>${formatTime(best.time)}</span>`
+    : '';
+
+  document.getElementById('modalReward').textContent = rewardText || '';
+
+  const nextBtn = document.getElementById('nextBtn');
+  if (currentLevel + 1 >= LEVELS.length) {
+    nextBtn.style.display = 'none';
+  } else {
+    nextBtn.style.display = 'inline-block';
+    nextBtn.textContent = won ? '▶ Следующий уровень' : '▶ Попробовать следующий';
+  }
+
+  overlay.classList.add('show');
+}
+
+function closeModal() { overlay.classList.remove('show'); }
+
+function nextLevel() {
+  closeModal();
+  if (endlessMode) { endlessRound++; startEndlessRound(); return; }
+  if (currentLevel + 1 < LEVELS.length) {
+    if (currentLevel + 1 >= unlocked) unlocked = currentLevel + 2;
+    currentLevel++;
+    startLevel();
+  }
+}
+
+/* ==================== ЗАМОРОЗКА / ПОДГЛЯДЫВАНИЕ ==================== */
+function useFreeze() {
+  if (freezes <= 0 || frozen || gameWon) return;
+  freezes--;
+  usedFreezeThisLevel = true;
+  frozen = true;
+  boardEl.querySelectorAll('.card').forEach(c => c.classList.add('frozen'));
+  msgEl.textContent = '❄️ Поле заморожено на 3 секунды';
+  msgEl.style.color = '#4fc3f7';
+  sfx.flip();
+  updateButtons();
+  saveProgress();
+  setTimeout(() => {
+    frozen = false;
+    boardEl.querySelectorAll('.card').forEach(c => c.classList.remove('frozen'));
+    msgEl.textContent = '';
+  }, 3000);
+}
+
+function usePeek() {
+  if (peeks <= 0 || gameWon) return;
+  peeks--;
+  updateButtons();
+  saveProgress();
+  sfx.flip();
+  const cards = boardEl.querySelectorAll('.card');
+  cards.forEach(c => c.classList.add('flipped'));
+  msgEl.textContent = '👁️ Подглядываем...';
+  msgEl.style.color = '#4fc3f7';
+  setTimeout(() => {
+    cards.forEach((c, i) => {
+      if (!deck[i].matched && !flipped.includes(i)) c.classList.remove('flipped');
+    });
+    msgEl.textContent = '';
+  }, 1000);
+}
+
+function updateButtons() {
+  freezeBtn.textContent = `❄️ Заморозка (${freezes})`;
+  freezeBtn.disabled = freezes <= 0;
+  freezeBtn.style.opacity = freezes <= 0 ? 0.4 : 1;
+  peekBtn.textContent = `👁️ Подглядеть (${peeks})`;
+  peekBtn.disabled = peeks <= 0;
+  peekBtn.style.opacity = peeks <= 0 ? 0.4 : 1;
+}
+
+
+function goBackToPortal() {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const ret = params.get('return');
+    if (ret) { window.location.href = decodeURIComponent(ret); return; }
+    const cat = params.get('cat') || 'puzzle';
+    window.location.href = '../../index.html#' + encodeURIComponent(cat);
+  } catch(e) { window.location.href = '../../index.html#puzzle'; }
+}
+
+let cardBackTheme = localStorage.getItem('memory_back_theme') || 'space';
+let comboStreak = 0;
+let endlessMode = false;
+let endlessRound = 1;
+let endlessBest = parseInt(localStorage.getItem('memory_endless_best') || '0', 10);
+
+function setBackTheme(theme) {
+  cardBackTheme = theme;
+  try { localStorage.setItem('memory_back_theme', theme); } catch(e) {}
+  document.body.classList.remove('back-gold', 'back-neon', 'back-emerald');
+  if (theme !== 'space') document.body.classList.add('back-' + theme);
+  document.querySelectorAll('#backThemeRow .t-chip').forEach(el => {
+    el.classList.toggle('on', el.dataset.bt === theme);
+  });
+}
+
+
+let dailyMode = false;
+function seededShuffle(arr, seedStr) {
+  let h = 2166136261;
+  for (let i = 0; i < seedStr.length; i++) { h ^= seedStr.charCodeAt(i); h = Math.imul(h, 16777619); }
+  function nextRand() { h = (Math.imul(h, 1664525) + 1013904223) >>> 0; return h / 4294967296; }
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(nextRand() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function startDailyChallenge() {
+  endlessMode = false;
+  dailyMode = true;
+  const td = window.PortalCore ? PortalCore.todayStr() : new Date().toISOString().slice(0, 10);
+  menuEl.classList.add('hidden');
+  gameEl.classList.add('active');
+  gameActive = true;
+  const pairs = 10, cols = 5, tLim = 95;
+  timeLimit = tLim; gameWon = false; lock = false; frozen = false; usedFreezeThisLevel = false;
+  flipped = []; matchedPairs = 0; moves = 0; seconds = 0; comboStreak = 0;
+  clearInterval(timer); timer = null;
+  msgEl.textContent = ''; msgEl.style.color = '#06d6a0';
+  movesEl.textContent = 0; pairsEl.textContent = 0; totalEl.textContent = pairs;
+  const cb = document.getElementById('comboBadge'); if (cb) cb.textContent = '×0';
+  timeEl.textContent = `00:00 / ${formatTime(tLim)}`; timeEl.classList.remove('low');
+  levelInfo.innerHTML = `📅 Челлендж дня (<b>${td}</b>) · Пар: <b>${pairs}</b> · Лимит: <b>${formatTime(tLim)}</b>`;
+  const chosen = seededShuffle(EMOJIS, 'mem_' + td).slice(0, pairs);
+  deck = seededShuffle([...chosen, ...chosen], 'deck_' + td).map(e => ({ emoji: e, matched: false, bomb: false, fogged: false }));
+  boardEl.style.gridTemplateColumns = `repeat(${cols}, 68px)`;
+  renderBoard(); renderProgress(); renderAchievements(); updateButtons();
+}
+
+function startEndlessMode() {
+  dailyMode = false;
+  endlessMode = true;
+  endlessRound = 1;
+  menuEl.classList.add('hidden');
+  gameEl.classList.add('active');
+  gameActive = true;
+  startEndlessRound();
+}
+
+function startEndlessRound() {
+  const pairs = Math.min(20, 4 + endlessRound * 2);
+  const cols = pairs <= 6 ? 4 : pairs <= 12 ? 6 : 8;
+  const tLim = Math.max(35, 30 + pairs * 5 - endlessRound * 2);
+  timeLimit = tLim;
+  gameWon = false; lock = false; frozen = false; usedFreezeThisLevel = false;
+  flipped = []; matchedPairs = 0; moves = 0; seconds = 0; comboStreak = 0;
+  clearInterval(timer); timer = null;
+  msgEl.textContent = ''; msgEl.style.color = '#06d6a0';
+  movesEl.textContent = 0; pairsEl.textContent = 0; totalEl.textContent = pairs;
+  const cb = document.getElementById('comboBadge'); if (cb) cb.textContent = '×0';
+  timeEl.textContent = `00:00 / ${formatTime(tLim)}`; timeEl.classList.remove('low');
+  levelInfo.innerHTML = `♾️ Бесконечный режим · Раунд <b>${endlessRound}</b> · Рекорд: <b>${endlessBest}</b> · Пар: <b>${pairs}</b>`;
+  const chosen = shuffle([...EMOJIS]).slice(0, pairs);
+  deck = shuffle([...chosen, ...chosen]).map(e => ({ emoji: e, matched: false, bomb: false, fogged: false }));
+  boardEl.style.gridTemplateColumns = `repeat(${cols}, 68px)`;
+  renderBoard(); renderProgress(); renderAchievements(); updateButtons();
+}
+
+/* ==================== СТАРТ ==================== */
+loadProgress();
+setBackTheme(cardBackTheme);
+renderAchievements();
+showMenu();
+</script>
+<script src="../../achievements-data.js"></script>
+<script>
+(function(){
+  if (!window.PortalCore) return;
+  PortalCore.startPlaytimeTracker('game1');
+  function checkAchs() {
+    try {
+      const u = PortalCore.unlockAchievement;
+
+      const maxL = (typeof maxUnlockedLevel !== 'undefined' ? maxUnlockedLevel : (typeof currentLevel !== 'undefined' ? currentLevel : 1));
+      const aCnt = (typeof unlockedAchievements !== 'undefined' && Array.isArray(unlockedAchievements) ? unlockedAchievements.length : 0);
+      if (maxL >= 2) u('g1_01');
+      if (maxL >= 4) u('g1_02');
+      if (maxL >= 6) { u('g1_03'); u('g1_05'); }
+      if (maxL >= 9) u('g1_06');
+      if (maxL >= 11) u('g1_07');
+      if (maxL >= 13) u('g1_08');
+      if (aCnt >= 3) u('g1_10');
+      if (maxL >= 15) u('g1_11');
+      if (maxL >= 17) u('g1_12');
+      if (maxL >= 19) u('g1_13');
+      if (aCnt >= 6) u('g1_15');
+      if (maxL >= 20) u('g1_16');
+      if (maxL > 20 || (typeof currentLevel !== 'undefined' && currentLevel >= 20 && typeof gameWon !== 'undefined' && gameWon)) {
+        u('g1_17');
+        if (PortalCore.getPlaytime('game1') >= 1800) u('g1_20');
+      }
+      if (aCnt >= 10) u('g1_19');
+
+    } catch(e) {}
+  }
+  setTimeout(checkAchs, 1200);
+  setInterval(checkAchs, 2000);
+})();
+</script>
+  <script src="../../mobile-game-helper.js?v=109"></script>
+</body>
+</html>

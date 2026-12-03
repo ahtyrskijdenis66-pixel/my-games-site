@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Игра — ARCADE HUB</title>
+  <link rel="stylesheet" href="style.css?v=109">
+  <style>
+    .gp-wrap { max-width: 1240px; margin: 0 auto; padding: 24px 24px 64px; }
+    .gp-nav {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 14px; margin-bottom: 22px; padding-bottom: 16px; border-bottom: 1px solid var(--border); flex-wrap: wrap;
+    }
+    .back-btn {
+      display: inline-flex; align-items: center; gap: 8px; padding: 9px 16px;
+      border-radius: 7px; background: var(--surface); border: 1px solid var(--border);
+      color: var(--text); text-decoration: none; font-weight: 700; font-size: 13px; transition: 0.15s;
+    }
+    .back-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .back-btn svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 2.2; }
+    .nav-right { display: flex; align-items: center; gap: 12px; }
+    .nav-user { font-size: 13px; color: var(--muted); font-weight: 600; }
+    .nav-user b { color: var(--text); }
+    .nav-auth-btn {
+      padding: 7px 13px; border-radius: 6px; border: 1px solid var(--border);
+      background: var(--surface-2); color: var(--accent); font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .nav-auth-btn:hover { border-color: var(--accent); }
+
+    .gp-grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 24px; align-items: start; }
+    @media (max-width: 960px) { .gp-grid { grid-template-columns: 1fr; } }
+
+    .panel {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 10px; padding: 22px; margin-bottom: 20px;
+    }
+    .hero-head {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 16px; flex-wrap: wrap; margin-bottom: 18px;
+    }
+    .hero-left { display: flex; align-items: center; gap: 16px; }
+    .hero-icon { width: 72px; height: 72px; border-radius: 10px; object-fit: cover; border: 1px solid var(--border-hover); }
+    .hero-title h1 { font-size: 26px; font-weight: 900; color: #fff; margin-top: 2px; }
+    .hero-substats { display: flex; gap: 14px; font-size: 12.5px; color: var(--muted); margin-top: 4px; flex-wrap: wrap; }
+    .hero-substats b { color: var(--text); }
+    .hero-actions { display: flex; align-items: center; gap: 10px; }
+    .play-now-btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 13px 32px; border-radius: 7px; text-decoration: none;
+      background: var(--accent); color: #0b0e14; font-size: 14px; font-weight: 900;
+      letter-spacing: 0.9px; text-transform: uppercase; transition: 0.15s;
+    }
+    .play-now-btn:hover { background: var(--accent-hover); transform: translateY(-1px); }
+    .play-now-btn svg { width: 16px; height: 16px; fill: currentColor; }
+    .gp-fav {
+      width: 44px; height: 44px; border-radius: 7px; border: 1px solid var(--border);
+      background: var(--surface-2); color: var(--muted); display: flex; align-items: center;
+      justify-content: center; cursor: pointer; transition: 0.15s;
+    }
+    .gp-fav svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2; }
+    .gp-fav.on { color: var(--accent); border-color: rgba(245,158,11,0.6); }
+    .gp-fav.on svg { fill: var(--accent); }
+
+    .media-stage {
+      width: 100%; aspect-ratio: 16 / 9; border-radius: 8px; overflow: hidden;
+      background: #080a0f; border: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .media-stage video, .media-stage img { width: 100%; height: 100%; object-fit: contain; background: #07090e; }
+    .media-tabs { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+    .mtab {
+      padding: 7px 14px; border-radius: 6px; border: 1px solid var(--border);
+      background: var(--surface-2); color: var(--muted); font-size: 12.5px; font-weight: 700; cursor: pointer;
+    }
+    .mtab.active { background: var(--accent); color: #0b0e14; border-color: var(--accent); }
+
+    /* Game Specs / Passport Grid */
+    .specs-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 18px;
+    }
+    @media (max-width: 640px) { .specs-grid { grid-template-columns: 1fr 1fr; } }
+    .spec-box {
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 7px; padding: 10px 12px;
+    }
+    .spec-k { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.9px; color: var(--muted); }
+    .spec-v { font-size: 13px; font-weight: 700; color: var(--text); margin-top: 3px; }
+
+    .sec-h { font-size: 14.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.9px; color: #fff; margin-bottom: 12px; }
+    .desc-text { color: #cbd5e1; font-size: 14.5px; line-height: 1.7; margin-bottom: 18px; white-space: pre-line; }
+    .two-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 18px; }
+    @media (max-width: 640px) { .two-cols { grid-template-columns: 1fr; } }
+    .info-list { list-style: none; display: flex; flex-direction: column; gap: 7px; }
+    .info-list li {
+      background: var(--surface-2); border: 1px solid var(--border);
+      padding: 9px 12px; border-radius: 6px; font-size: 13px; color: #cbd5e1; line-height: 1.45;
+    }
+    .tips-list li { border-left: 3px solid var(--accent); }
+
+    /* Real 5-Star Rating Box */
+    .rating-box {
+      display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px;
+    }
+    .rating-summary { display: flex; align-items: baseline; gap: 10px; }
+    .rating-big { font-size: 28px; font-weight: 900; color: var(--accent); }
+    .rating-cnt { font-size: 12.5px; color: var(--muted); }
+    .star-picker { display: flex; align-items: center; gap: 6px; }
+    .star-btn {
+      background: transparent; border: none; cursor: pointer; padding: 4px; color: #475569; transition: transform 0.12s, color 0.12s;
+    }
+    .star-btn svg { width: 24px; height: 24px; stroke: currentColor; fill: none; stroke-width: 1.8; }
+    .star-btn.lit { color: var(--accent); }
+    .star-btn.lit svg { fill: var(--accent); }
+    .star-btn:hover { transform: scale(1.15); color: var(--accent-hover); }
+    .rating-msg { font-size: 12px; color: var(--muted); margin-top: 8px; min-height: 16px; }
+
+    /* Comments */
+    .c-form { display: flex; flex-direction: column; gap: 10px; margin-bottom: 18px; }
+    .c-form input, .c-form textarea {
+      width: 100%; background: #0b0e14; border: 1px solid var(--border);
+      border-radius: 7px; padding: 10px 13px; color: var(--text); font-family: inherit; font-size: 14px; outline: none;
+    }
+    .c-form input:focus, .c-form textarea:focus { border-color: var(--accent); }
+    .c-submit {
+      align-self: flex-start; padding: 9px 20px; border-radius: 6px; border: none;
+      background: var(--accent); color: #0b0e14; font-weight: 800; font-size: 13px; cursor: pointer;
+    }
+    .c-submit:hover { background: var(--accent-hover); }
+    .c-err { font-size: 12.5px; color: #f87171; min-height: 16px; }
+    .c-list { display: flex; flex-direction: column; gap: 10px; }
+    .c-empty { font-size: 13px; color: var(--muted); padding: 18px; text-align: center; background: var(--surface-2); border: 1px dashed var(--border); border-radius: 8px; }
+    .c-item { background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 13px 15px; }
+    .c-top { display: flex; justify-content: space-between; margin-bottom: 5px; font-size: 12.5px; }
+    .c-author { font-weight: 800; color: var(--accent); }
+    .c-time { color: var(--muted); }
+    .c-text { color: #e2e8f0; font-size: 13.5px; margin-bottom: 8px; line-height: 1.5; }
+    .c-like {
+      background: var(--surface); border: 1px solid var(--border); color: var(--muted);
+      border-radius: 5px; padding: 4px 10px; font-size: 11.5px; font-weight: 700; cursor: pointer;
+    }
+    .c-like:hover { border-color: var(--accent); color: var(--accent); }
+
+    /* Leaderboard */
+    .lb-head {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; margin-bottom: 6px;
+    }
+    .lb-head .sec-h { margin: 0; white-space: nowrap; }
+    .lb-time-badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 3px 8px; border-radius: 999px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      font-size: 11px; font-weight: 600; color: var(--muted);
+      white-space: nowrap; font-variant-numeric: tabular-nums;
+    }
+    .lb-time-dot {
+      width: 6px; height: 6px; border-radius: 50%;
+      background: #22c55e; box-shadow: 0 0 6px rgba(34,197,94,0.7);
+    }
+    .lb-sub {
+      font-size: 12px; color: var(--muted); margin-bottom: 12px;
+      padding-bottom: 8px; border-bottom: 1px solid var(--border);
+    }
+    .lb-list { display: flex; flex-direction: column; gap: 6px; }
+    .lb-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 8px 11px; border-radius: 6px; background: var(--surface-2);
+      border: 1px solid var(--border); font-size: 13px;
+    }
+    .lb-row.me { background: rgba(245,158,11,0.14); border-color: rgba(245,158,11,0.55); color: var(--accent-hover); font-weight: 800; }
+    .lb-pos { width: 26px; font-weight: 800; color: var(--muted); }
+    .lb-row.me .lb-pos { color: var(--accent); }
+    .lb-name { flex: 1; }
+    .lb-score { font-weight: 800; font-variant-numeric: tabular-nums; }
+
+    /* Other games */
+    .other-list { display: flex; flex-direction: column; gap: 10px; }
+    .other-card {
+      display: flex; align-items: center; gap: 12px; padding: 8px; border-radius: 8px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      text-decoration: none; color: var(--text); transition: 0.15s;
+    }
+    .other-card:hover { border-color: var(--border-hover); transform: translateX(3px); }
+    .other-card img { width: 72px; height: 46px; border-radius: 6px; object-fit: cover; flex-shrink: 0; }
+    .other-card .ot { font-size: 13.5px; font-weight: 700; }
+    .other-card .og { font-size: 10.5px; color: var(--accent); text-transform: uppercase; letter-spacing: 0.7px; margin-top: 2px; }
+  </style>
+</head>
+<body>
+  <div class="gp-wrap">
+    <div class="gp-nav">
+      <a class="back-btn" id="backCatalogBtn" href="index.html">
+        <svg viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>Назад в каталог
+      </a>
+      <div class="nav-right">
+        <a href="profile.html" class="nav-user" id="navUser" style="text-decoration:none;" title="Открыть профиль и достижения">Профиль: <b>Гость</b></a>
+        <button class="nav-auth-btn" id="gpAuthBtn">Войти / Регистрация</button>
+      </div>
+    </div>
+
+    <div class="gp-grid">
+      <div>
+        <div class="panel">
+          <div class="hero-head">
+            <div class="hero-left">
+              <img class="hero-icon" id="gIcon" src="" alt="">
+              <div class="hero-title">
+                <span class="tag" id="gTag">Жанр</span>
+                <h1 id="gTitle">Игра</h1>
+                <div class="hero-substats">
+                  <span>Рейтинг: <b id="topRating">—</b></span>
+                  <span>Запусков: <b id="topPlays">0</b></span>
+                  <span>Версия: <b id="topVer">1.0</b></span>
+                </div>
+              </div>
+            </div>
+            <div class="hero-actions">
+              <a class="play-now-btn" id="playNowBtn" href="#">
+                <svg viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4"/></svg>Играть
+              </a>
+              <button class="gp-fav" id="favBtn" title="В избранное">
+                <svg viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="media-stage" id="mediaStage"></div>
+          <div class="media-tabs" id="mediaTabs"></div>
+        </div>
+
+        <!-- Полная информация об игре -->
+        <div class="panel">
+          <h2 class="sec-h">Паспорт игры</h2>
+          <div class="specs-grid" id="specsGrid"></div>
+
+          <h2 class="sec-h">Описание</h2>
+          <p class="desc-text" id="gFullDesc"></p>
+
+          <div class="two-cols">
+            <div>
+              <h3 class="sec-h" style="font-size:13px;color:var(--muted);">Особенности</h3>
+              <ul class="info-list" id="gFeatures"></ul>
+            </div>
+            <div>
+              <h3 class="sec-h" style="font-size:13px;color:var(--muted);">Управление</h3>
+              <ul class="info-list" id="gControls"></ul>
+            </div>
+          </div>
+
+          <h3 class="sec-h" style="font-size:13px;color:var(--muted);">Советы для старта</h3>
+          <ul class="info-list tips-list" id="gTips"></ul>
+        </div>
+
+        <!-- Реальная оценка игроков -->
+        <div class="panel">
+          <h2 class="sec-h">Оценка игроков</h2>
+          <div class="rating-box">
+            <div class="rating-summary">
+              <span class="rating-big" id="ratAvg">—</span>
+              <span class="rating-cnt" id="ratCnt">Пока нет оценок</span>
+            </div>
+            <div class="star-picker" id="starPicker"></div>
+          </div>
+          <div class="rating-msg" id="ratingMsg">Нажмите на звезду, чтобы оценить игру.</div>
+        </div>
+
+        <!-- Реальные комментарии -->
+        <div class="panel">
+          <h2 class="sec-h">Комментарии (<span id="cCount">0</span>)</h2>
+          <form class="c-form" id="commentForm">
+            <input type="text" id="cAuthor" placeholder="Ваше имя" maxlength="32" required>
+            <textarea id="cText" rows="3" placeholder="Напишите честный отзыв об игре..." maxlength="400" required></textarea>
+            <div class="c-err" id="cErr"></div>
+            <button type="submit" class="c-submit">Опубликовать</button>
+          </form>
+          <div class="c-list" id="commentList"></div>
+        </div>
+      </div>
+
+      <aside class="panel">
+        <div class="lb-head">
+          <h2 class="sec-h">Топ-10 лидеров</h2>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <span class="lb-time-badge"><span class="lb-time-dot"></span><span id="lbMeta">Обн. —:—</span></span>
+            <button id="lbResetBtn" type="button" title="Обнулить рекорды этой игры" style="background:var(--surface-2);border:1px solid var(--border);color:var(--muted);border-radius:6px;padding:3px 7px;font-size:11px;cursor:pointer;">Сброс</button>
+          </div>
+        </div>
+        <div class="lb-sub" id="lbMetricHint"></div>
+        <div class="lb-list" id="lbList"></div>
+        <hr style="border:none;border-top:1px solid var(--border);margin:20px 0;">
+        <h2 class="sec-h">Другие игры</h2>
+        <div class="other-list" id="otherGames"></div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- Модалка входа/регистрации прямо со страницы игры -->
+  <div class="modal-bg" id="authModal">
+    <div class="modal-panel">
+      <div class="modal-head">
+        <h2>Аккаунт игрока</h2>
+        <button class="modal-close" id="closeAuthBtn">✕</button>
+      </div>
+      <div class="auth-tabs">
+        <button class="auth-tab active" id="tabLogin" type="button">Вход</button>
+        <button class="auth-tab" id="tabReg" type="button">Регистрация</button>
+      </div>
+      <form id="authForm">
+        <div class="field" id="nickField" style="display:none;">
+          <label for="authNick">Никнейм</label>
+          <input type="text" id="authNick" placeholder="Ваш игровой ник" maxlength="24">
+        </div>
+        <div class="field">
+          <label for="authEmail">Email</label>
+          <input type="email" id="authEmail" placeholder="you@example.com" required>
+        </div>
+        <div class="field">
+          <label for="authPass">Пароль</label>
+          <input type="password" id="authPass" placeholder="Минимум 6 символов" required>
+        </div>
+        <div class="auth-msg" id="authMsg"></div>
+        <button type="submit" class="side-btn accent" style="padding:11px;font-size:13.5px;" id="authSubmitBtn">Войти</button>
+      </form>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-config.js?v=109"></script>
+  <script src="portal-core.js?v=109"></script>
+  <script src="games-data.js?v=109"></script>
+  <script>
+    const FAV_KEY = 'portal_favorites';
+    const params = new URLSearchParams(window.location.search);
+    const gameId = params.get('id') || 'racing';
+    const fromCat = params.get('cat') || 'all';
+    const games = window.GAMES_DATA || [];
+    const game = games.find(g => g.id === gameId) || games[0];
+
+    document.title = game.title + ' — ARCADE HUB';
+    document.getElementById('backCatalogBtn').href = 'index.html#' + encodeURIComponent(fromCat);
+    document.getElementById('gIcon').src = game.icon;
+    document.getElementById('gIcon').alt = game.title;
+    document.getElementById('gTag').textContent = game.tag;
+    document.getElementById('gTitle').textContent = game.title;
+    document.getElementById('topVer').textContent = game.version || '1.0';
+    document.getElementById('gFullDesc').textContent = game.fullDesc;
+
+    const specs = [
+      { k: 'Жанр', v: game.tag },
+      { k: 'Движок', v: game.engine || 'HTML5' },
+      { k: 'Платформа', v: game.platform || 'ПК и смартфоны' },
+      { k: 'Сложность', v: game.difficulty || 'Средняя' },
+      { k: 'Сессия', v: game.sessionTime || '5–15 мин' },
+      { k: 'Сохранения', v: game.saves || 'Автосохранение' }
+    ];
+    document.getElementById('specsGrid').innerHTML = specs.map(s => `<div class="spec-box"><div class="spec-k">${s.k}</div><div class="spec-v">${s.v}</div></div>`).join('');
+
+    const returnHere = `../../game.html?id=${encodeURIComponent(game.id)}&cat=${encodeURIComponent(fromCat)}`;
+    const playBtn = document.getElementById('playNowBtn');
+    playBtn.href = `${game.playUrl}?return=${encodeURIComponent(returnHere)}&cat=${encodeURIComponent(fromCat)}`;
+    playBtn.addEventListener('click', () => { PortalCore.incrementPlay(game.id); });
+
+    document.getElementById('gFeatures').innerHTML = (game.features || []).map(x => `<li>${x}</li>`).join('');
+    document.getElementById('gControls').innerHTML = (game.controls || []).map(x => `<li>${x}</li>`).join('');
+    document.getElementById('gTips').innerHTML = (game.tips || []).map(x => `<li>${x}</li>`).join('');
+
+    // Media tabs
+    const stage = document.getElementById('mediaStage');
+    const tabs = document.getElementById('mediaTabs');
+    const slides = [];
+    if (game.video) slides.push({ type: 'video', label: 'Видео-превью', src: game.video });
+    slides.push({ type: 'img', label: 'Обложка', src: game.icon });
+
+    function showSlide(idx) {
+      const s = slides[idx];
+      stage.innerHTML = s.type === 'video'
+        ? `<video src="${s.src}" controls autoplay muted loop playsinline></video>`
+        : `<img src="${s.src}" alt="${game.title}">`;
+      tabs.querySelectorAll('.mtab').forEach((b, i) => b.classList.toggle('active', i === idx));
+    }
+    slides.forEach((s, i) => {
+      const b = document.createElement('button');
+      b.className = 'mtab'; b.textContent = s.label;
+      b.onclick = () => showSlide(i);
+      tabs.appendChild(b);
+    });
+    showSlide(0);
+
+    // Favorites
+    const favBtn = document.getElementById('favBtn');
+    function getFavs() { try { return JSON.parse(localStorage.getItem(FAV_KEY)) || []; } catch (e) { return []; } }
+    function syncFav() { favBtn.classList.toggle('on', getFavs().includes(game.id)); }
+    favBtn.onclick = () => {
+      let favs = getFavs();
+      if (favs.includes(game.id)) favs = favs.filter(x => x !== game.id);
+      else favs.push(game.id);
+      try { localStorage.setItem(FAV_KEY, JSON.stringify(favs)); } catch (e) {}
+      syncFav();
+    };
+    syncFav();
+
+    function escapeHtml(str) {
+      const div = document.createElement('div');
+      div.textContent = String(str);
+      return div.innerHTML;
+    }
+
+    // Other games
+    const otherBox = document.getElementById('otherGames');
+    games.filter(g => g.id !== game.id).forEach(g => {
+      const a = document.createElement('a');
+      a.className = 'other-card';
+      a.href = `game.html?id=${encodeURIComponent(g.id)}&cat=${encodeURIComponent(fromCat)}`;
+      a.innerHTML = `<img src="${g.icon}" alt="${g.title}"><div><div class="ot">${g.title}</div><div class="og">${g.tag}</div></div>`;
+      otherBox.appendChild(a);
+    });
+
+    // Star Rating Widget (buttons created once; hover only toggles .lit class)
+    let curRating = { avg: 0, count: 0, userRating: 0 };
+    const starPicker = document.getElementById('starPicker');
+    const starButtons = [];
+    if (starPicker) {
+      starPicker.innerHTML = '';
+      for (let i = 1; i <= 5; i++) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'star-btn';
+        b.title = `Оценить на ${i} из 5`;
+        b.innerHTML = '<svg viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>';
+        b.addEventListener('mouseenter', () => renderStars(i));
+        b.addEventListener('click', async () => {
+          const res = await PortalCore.submitRating(game.id, i);
+          const msg = document.getElementById('ratingMsg');
+          if (res.error) { msg.textContent = res.error; msg.style.color = '#f87171'; return; }
+          curRating = res.summary;
+          updateRatingUI();
+          msg.textContent = `Ваша оценка: ${i} из 5. Спасибо!`;
+          msg.style.color = '#22c55e';
+        });
+        starPicker.appendChild(b);
+        starButtons.push(b);
+      }
+      starPicker.addEventListener('mouseleave', () => renderStars(0));
+    }
+    function renderStars(hoverVal) {
+      const activeVal = hoverVal || curRating.userRating || 0;
+      starButtons.forEach((b, idx) => {
+        b.classList.toggle('lit', (idx + 1) <= activeVal);
+      });
+    }
+    function updateRatingUI() {
+      const has = curRating.count > 0;
+      document.getElementById('ratAvg').textContent = has ? curRating.avg.toFixed(1) : '—';
+      document.getElementById('ratCnt').textContent = has ? `Оценок: ${curRating.count}` : 'Пока нет оценок';
+      document.getElementById('topRating').textContent = has ? `${curRating.avg.toFixed(1)} (${curRating.count})` : 'Нет оценок';
+      renderStars(0);
+    }
+
+    // Dynamic Data Load (Real Leaderboard, Real Ratings, Real Plays, Real Comments)
+    let comments = [];
+    async function loadDynamic() {
+      const p = await PortalCore.initCloudSession();
+      document.getElementById('navUser').innerHTML = `Профиль: <b>${escapeHtml(p.name)}</b>` + (p.isGuest ? ' (Гость)' : '');
+      document.getElementById('gpAuthBtn').textContent = p.isGuest ? 'Войти / Регистрация' : 'Выйти';
+      const authorInp = document.getElementById('cAuthor');
+      if (!p.isGuest && p.name) { authorInp.value = p.name; authorInp.readOnly = true; }
+      else { authorInp.readOnly = false; }
+
+      const plays = await PortalCore.fetchPlays(game.id);
+      document.getElementById('topPlays').textContent = Number(plays).toLocaleString('ru-RU');
+
+      curRating = await PortalCore.fetchRating(game.id);
+      updateRatingUI();
+
+      const metricHints = {
+        parkour100: 'Рекорд чекпоинтов в бесконечном паркуре',
+        basketball: 'Забито мячей за всё время',
+        racing:     'Завершено гонок и заездов',
+        cases:      'Капитал игрока (баланс + инвентарь)',
+        simulator:  'Максимальный капитал лесоруба',
+        game4:      'Пройдено уровней на арене',
+        match3:     'Достигнутый уровень прокачки монеты',
+        game1:      'Пройдено уровней на память',
+        game2:      'Рекорд очков в головоломке'
+      };
+      const hintEl = document.getElementById('lbMetricHint');
+      if (hintEl) hintEl.textContent = metricHints[game.id] || 'Лучший результат в игре';
+
+      async function renderLeaderboard() {
+        const rawRows = await PortalCore.fetchLeaderboard(game.id);
+        const lbRows = (rawRows || []).slice(0, 10);
+        const lbEl = document.getElementById('lbList');
+        if (!lbEl) return;
+        if (!lbRows.length) {
+          lbEl.innerHTML = '<div class="c-empty">Пока нет рекордов. Сыграйте и займите 1-е место!</div>';
+        } else {
+          lbEl.innerHTML = lbRows.map((r, i) => {
+            const formatted = PortalCore.formatLeaderboardScore
+              ? PortalCore.formatLeaderboardScore(game.id, r.score)
+              : Number(r.score).toLocaleString('ru-RU');
+            return `
+              <div class="lb-row${r.isMe ? ' me' : ''}">
+                <span class="lb-pos">#${i + 1}</span>
+                <span class="lb-name">${escapeHtml(r.name)}</span>
+                <span class="lb-score">${escapeHtml(formatted)}</span>
+              </div>
+            `;
+          }).join('');
+        }
+        const metaEl = document.getElementById('lbMeta');
+        if (metaEl) {
+          const now = new Date();
+          const hh = String(now.getHours()).padStart(2, '0');
+          const mm = String(now.getMinutes()).padStart(2, '0');
+          metaEl.textContent = `Обн. ${hh}:${mm}`;
+        }
+      }
+
+      await renderLeaderboard();
+      const lbResetBtn = document.getElementById('lbResetBtn');
+      if (lbResetBtn) {
+        lbResetBtn.addEventListener('click', async () => {
+          if (PortalCore.resetLeaderboard) PortalCore.resetLeaderboard(game.id);
+          await renderLeaderboard();
+        });
+      }
+      setInterval(() => { renderLeaderboard().catch(() => {}); }, 10 * 60 * 1000);
+
+      comments = await PortalCore.fetchComments(game.id);
+      renderComments();
+    }
+
+    function renderComments() {
+      document.getElementById('cCount').textContent = comments.length;
+      const list = document.getElementById('commentList');
+      if (!comments.length) {
+        list.innerHTML = '<div class="c-empty">Пока нет комментариев. Станьте первым, кто оставит отзыв!</div>';
+        return;
+      }
+      list.innerHTML = '';
+      comments.forEach((c, idx) => {
+        const d = document.createElement('div');
+        d.className = 'c-item';
+        d.innerHTML = `
+          <div class="c-top"><span class="c-author">${escapeHtml(c.author)}</span><span class="c-time">${escapeHtml(c.time)}</span></div>
+          <div class="c-text">${escapeHtml(c.text)}</div>
+          <button class="c-like">Нравится · ${c.likes || 0}</button>
+        `;
+        d.querySelector('.c-like').onclick = async () => {
+          await PortalCore.likeComment(game.id, c, idx, comments);
+          if (c.id) comments = await PortalCore.fetchComments(game.id);
+          renderComments();
+        };
+        list.appendChild(d);
+      });
+    }
+
+    document.getElementById('commentForm').onsubmit = async (e) => {
+      e.preventDefault();
+      const errEl = document.getElementById('cErr');
+      errEl.textContent = '';
+      const author = document.getElementById('cAuthor').value.trim();
+      const text = document.getElementById('cText').value.trim();
+      if (!author || !text) return;
+      const res = await PortalCore.postComment(game.id, author, text, comments);
+      if (res.error) { errEl.textContent = res.error; return; }
+      document.getElementById('cText').value = '';
+      if (res.cloud) comments = await PortalCore.fetchComments(game.id);
+      else if (res.list) comments = res.list;
+      renderComments();
+    };
+
+    // Auth Modal logic
+    let authMode = 'login';
+    function setAuthMode(m) {
+      authMode = m;
+      document.getElementById('tabLogin').classList.toggle('active', m === 'login');
+      document.getElementById('tabReg').classList.toggle('active', m === 'register');
+      document.getElementById('nickField').style.display = m === 'register' ? 'block' : 'none';
+      document.getElementById('authSubmitBtn').textContent = m === 'register' ? 'Создать аккаунт' : 'Войти';
+      document.getElementById('authMsg').textContent = '';
+    }
+    document.getElementById('tabLogin').onclick = () => setAuthMode('login');
+    document.getElementById('tabReg').onclick = () => setAuthMode('register');
+    document.getElementById('gpAuthBtn').onclick = async () => {
+      const p = PortalCore.load();
+      if (!p.isGuest) { await PortalCore.logout(); loadDynamic(); return; }
+      setAuthMode('login');
+      document.getElementById('authModal').classList.add('show');
+    };
+    document.getElementById('closeAuthBtn').onclick = () => document.getElementById('authModal').classList.remove('show');
+    document.getElementById('authModal').addEventListener('click', e => { if (e.target.id === 'authModal') e.target.classList.remove('show'); });
+    document.getElementById('authForm').onsubmit = async (e) => {
+      e.preventDefault();
+      const msg = document.getElementById('authMsg');
+      msg.className = 'auth-msg'; msg.textContent = 'Подключение...';
+      const res = authMode === 'register'
+        ? await PortalCore.register(document.getElementById('authEmail').value, document.getElementById('authPass').value, document.getElementById('authNick').value)
+        : await PortalCore.login(document.getElementById('authEmail').value, document.getElementById('authPass').value);
+      if (res.error) { msg.textContent = res.error; return; }
+      msg.className = 'auth-msg ok'; msg.textContent = 'Успешно!';
+      setTimeout(() => { document.getElementById('authModal').classList.remove('show'); loadDynamic(); }, 500);
+    };
+
+    loadDynamic();
+  </script>
+</body>
+</html>

@@ -1,0 +1,1859 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>НЕБЕСНЫЙ ПАРКУР — 10 Уникальных Уровней</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #0f172a; color: #f8fafc; font-family: "Segoe UI", system-ui, -apple-system, sans-serif; }
+  canvas { display: block; width: 100%; height: 100%; }
+
+  #fxOverlay {
+    position: fixed; inset: 0; pointer-events: none; z-index: 5;
+    background: radial-gradient(circle at 50% 50%, transparent 62%, rgba(8,14,24,0.34) 100%);
+    transition: box-shadow 0.14s;
+  }
+  #fxOverlay.fail  { box-shadow: inset 0 0 140px rgba(220, 38, 38, 0.85); }
+  #fxOverlay.wall  { box-shadow: inset 0 0 85px rgba(239, 68, 68, 0.32); }
+  #fxOverlay.climb { box-shadow: inset 0 0 70px rgba(245, 158, 11, 0.28); }
+  #fxOverlay.zip   { box-shadow: inset 0 0 100px rgba(14, 165, 233, 0.42); }
+  #fxOverlay.slide { box-shadow: inset 0 0 80px rgba(255, 255, 255, 0.22); }
+
+  #crosshair {
+    position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    width: 7px; height: 7px; border-radius: 50%;
+    background: #fff; border: 1.5px solid rgba(0,0,0,0.8);
+    pointer-events: none; z-index: 10; display: none;
+    transition: transform 0.12s, background 0.12s;
+  }
+  #crosshair.hot { transform: translate(-50%, -50%) scale(1.85); background: #ef4444; }
+
+  /* 3D Waypoint Marker */
+  #cpMarker {
+    position: fixed; pointer-events: none; z-index: 9; display: none;
+    transform: translate(-50%, -50%); flex-direction: column; align-items: center; gap: 3px;
+  }
+  .cp-dia {
+    width: 11px; height: 11px; border: 2px solid #ef4444; background: rgba(239,68,68,0.35);
+    transform: rotate(45deg); box-shadow: 0 0 8px rgba(239,68,68,0.85);
+  }
+  .cp-txt {
+    font-size: 11px; font-weight: 800; color: #fff;
+    background: rgba(12,18,28,0.88); padding: 2px 7px; border-radius: 4px;
+    border: 1px solid rgba(239,68,68,0.55); white-space: nowrap;
+  }
+
+  /* HUD */
+  #hud { position: fixed; inset: 0; pointer-events: none; z-index: 12; display: none; }
+
+  .hud-tl {
+    position: absolute; top: 16px; left: 18px;
+    background: rgba(11, 16, 25, 0.86); border: 1px solid rgba(255,255,255,0.15);
+    border-left: 4px solid #ef4444; border-radius: 8px; padding: 10px 15px; min-width: 300px;
+    backdrop-filter: blur(8px);
+  }
+  .sec-tag { font-size: 10px; font-weight: 800; letter-spacing: 1.4px; text-transform: uppercase; color: #f87171; }
+  .sec-title { font-size: 16.5px; font-weight: 900; color: #fff; margin: 2px 0 4px; }
+  .sec-tip { font-size: 11.5px; color: #fde68a; font-weight: 700; margin-bottom: 6px; }
+  .prog-row { display: flex; justify-content: space-between; font-size: 11px; color: #cbd5e1; font-weight: 700; margin-bottom: 4px; }
+  .bar-bg { height: 6px; border-radius: 3px; background: rgba(255,255,255,0.12); overflow: hidden; }
+  .bar-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #ef4444, #f59e0b, #22c55e); transition: width 0.15s; }
+
+  .hud-tr {
+    position: absolute; top: 16px; right: 18px; display: flex; gap: 8px;
+  }
+  .stat-pill {
+    background: rgba(11, 16, 25, 0.86); border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 8px; padding: 7px 11px; text-align: center; min-width: 74px; backdrop-filter: blur(8px);
+  }
+  .sp-k { font-size: 9px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: #94a3b8; }
+  .sp-v { font-family: "Consolas", monospace; font-size: 16px; font-weight: 900; color: #fff; margin-top: 1px; }
+
+  .hud-bl {
+    position: absolute; left: 18px; bottom: 16px;
+    background: rgba(11, 16, 25, 0.84); border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 8px; padding: 7px 12px; font-size: 11px; color: #cbd5e1;
+  }
+  .hud-bl b { color: #fbbf24; }
+
+  .hud-br {
+    position: absolute; right: 18px; bottom: 16px; width: 235px;
+    background: rgba(11, 16, 25, 0.86); border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 8px; padding: 9px 13px; backdrop-filter: blur(8px);
+  }
+  .st-row { display: flex; justify-content: space-between; font-size: 10.5px; font-weight: 800; margin-bottom: 4px; color: #cbd5e1; }
+
+  #actionHint {
+    position: absolute; left: 50%; top: 57%; transform: translateX(-50%);
+    background: rgba(11, 16, 25, 0.94); border: 1px solid #ef4444;
+    color: #fff; padding: 7px 16px; border-radius: 7px; font-size: 13px; font-weight: 800;
+    display: none; white-space: nowrap; box-shadow: 0 6px 20px rgba(0,0,0,0.6);
+  }
+
+  #centerBanner {
+    position: absolute; left: 50%; top: 19%; transform: translateX(-50%) scale(0.94);
+    background: rgba(11, 16, 25, 0.95); border: 1px solid #22c55e;
+    border-radius: 9px; padding: 12px 26px; text-align: center;
+    opacity: 0; pointer-events: none; transition: opacity 0.25s, transform 0.25s;
+  }
+  #centerBanner.show { opacity: 1; transform: translateX(-50%) scale(1); }
+  #cbTop { font-size: 10.5px; font-weight: 800; letter-spacing: 1.8px; text-transform: uppercase; color: #4ade80; }
+  #cbMain { font-size: 20px; font-weight: 900; color: #fff; margin-top: 2px; }
+
+  /* Overlays */
+  .overlay {
+    position: fixed; inset: 0; z-index: 30;
+    display: flex; align-items: center; justify-content: center;
+    background: radial-gradient(circle at 60% 40%, rgba(20,42,72,0.72), rgba(8,12,20,0.95));
+    padding: 20px; overflow-y: auto;
+  }
+  .overlay.hidden { display: none; }
+  .card {
+    background: rgba(13, 19, 30, 0.96); border: 1px solid rgba(255,255,255,0.16);
+    border-top: 3px solid #ef4444; border-radius: 12px; padding: 26px 28px;
+    max-width: 580px; width: 100%; box-shadow: 0 24px 64px rgba(0,0,0,0.88);
+  }
+  .card.wide { max-width: 780px; }
+  .m-tag { font-size: 11px; font-weight: 800; letter-spacing: 1.8px; text-transform: uppercase; color: #f87171; margin-bottom: 5px; }
+  .m-title { font-size: 30px; font-weight: 900; color: #fff; line-height: 1.1; margin-bottom: 10px; }
+  .m-desc { font-size: 13.5px; color: #cbd5e1; line-height: 1.55; margin-bottom: 16px; }
+  .btn {
+    display: block; width: 100%; padding: 12px 16px; border-radius: 7px; border: none;
+    font-size: 14px; font-weight: 800; cursor: pointer; text-align: center; transition: 0.15s; margin-bottom: 9px;
+  }
+  .btn-red { background: #dc2626; color: #fff; }
+  .btn-red:hover { background: #ef4444; }
+  .btn-green { background: #16a34a; color: #fff; }
+  .btn-green:hover { background: #22c55e; }
+  .btn-sec { background: #1a2436; color: #e2e8f0; border: 1px solid #2e3e57; }
+  .btn-sec:hover { border-color: #ef4444; color: #fff; }
+  .btn-ghost { background: transparent; color: #94a3b8; border: 1px solid rgba(255,255,255,0.16); }
+  .btn-ghost:hover { color: #fff; border-color: rgba(255,255,255,0.38); }
+
+  /* 10 Levels Grid */
+  .lvl-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 9px; margin-bottom: 16px; max-height: 56vh; overflow-y: auto; padding-right: 4px; }
+  @media (max-width: 600px) { .lvl-grid { grid-template-columns: 1fr; } }
+  .lvl-card {
+    background: #151e2e; border: 1px solid #28364d; border-radius: 9px; padding: 11px 13px;
+    cursor: pointer; transition: 0.14s; text-align: left; display: flex; flex-direction: column; gap: 4px;
+  }
+  .lvl-card:hover:not(.locked) { border-color: #ef4444; background: #1c283d; transform: translateY(-1px); }
+  .lvl-card.done { border-color: rgba(34,197,94,0.5); }
+  .lvl-card.cur { border-color: #f59e0b; background: rgba(245,158,11,0.09); }
+  .lvl-card.locked { opacity: 0.42; cursor: not-allowed; }
+  .lc-top { display: flex; justify-content: space-between; align-items: center; font-size: 10.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.8px; }
+  .lc-name { font-size: 14.5px; font-weight: 900; color: #fff; }
+  .lc-sub { font-size: 11.5px; color: #94a3b8; }
+  #styleFeed {
+    position: fixed; left: 50%; bottom: 108px; transform: translateX(-50%);
+    z-index: 16; pointer-events: none; font-size: 13px; font-weight: 900;
+    letter-spacing: 2px; text-transform: uppercase; color: #fde68a;
+    background: rgba(9, 13, 22, 0.82); border: 1px solid rgba(245, 158, 11, 0.55);
+    padding: 5px 16px; border-radius: 99px; opacity: 0; transition: opacity 0.18s, transform 0.18s;
+  }
+  #styleFeed.on { opacity: 1; transform: translateX(-50%) translateY(-6px); }
+
+  @media (pointer: coarse) {
+    .hud-bl { display: none !important; }
+    .hud-br { transform: scale(0.75); transform-origin: bottom right; bottom: 8px !important; right: 8px !important; }
+  }
+
+</style>
+</head>
+<body>
+<div id="fxOverlay"></div>
+<div id="crosshair"></div>
+<div id="cpMarker"><div class="cp-dia"></div><div class="cp-txt" id="cpDistTxt">40 м</div></div>
+
+<!-- HUD -->
+<div id="hud">
+  <div class="hud-tl">
+    <div class="sec-tag" id="hudLvlTag">УРОВЕНЬ 1 / 10</div>
+    <div class="sec-title" id="hudLvlTitle">Солнечные Крыши</div>
+    <div class="sec-tip" id="hudSecTip">Следуйте по красным стрелкам и метке чекпоинта</div>
+    <div class="prog-row"><span id="hudCpInfo">Чекпоинт 1 / 4</span><span id="hudPct">0%</span></div>
+    <div class="bar-bg"><div class="bar-fill" id="hudProgFill"></div></div>
+  </div>
+
+  <div class="hud-tr">
+    <div class="stat-pill"><div class="sp-k">Время</div><div class="sp-v" id="hudTime">00:00</div></div>
+    <div class="stat-pill"><div class="sp-k">Этап</div><div class="sp-v" id="hudLvlNum" style="color:#f87171;">1/10</div><span id="hudDeaths" style="display:none;">0</span></div>
+  </div>
+
+  <div id="actionHint">▲ ЗАЦЕП</div>
+  <div id="styleFeed">PARKOUR ROLL</div>
+  <div id="centerBanner"><div id="cbTop">ЧЕКПОИНТ</div><div id="cbMain">СОХРАНЕНО</div></div>
+
+  <div class="hud-bl">
+    <b>WASD</b> бег · <b>Shift</b> спринт · <b>Space</b> прыжок · <b>C</b> подкат · <b>E</b> трос · <b>R</b> чекпоинт · <b>Esc</b> меню
+  </div>
+
+  <div class="hud-br">
+    <div class="st-row"><span>ВЫНОСЛИВОСТЬ</span><span id="hudMoveState" style="color:#4ade80;">НОРМА</span></div>
+    <div class="bar-bg" style="margin-bottom:6px;"><div class="bar-fill" id="hudStamFill" style="width:100%;background:#e2e8f0;"></div></div>
+    <div style="display:flex;justify-content:space-between;font-size:11px;color:#94a3b8;font-weight:700;">
+      <span>Скорость: <b id="hudSpd" style="color:#fff;">0.0</b> м/с</span>
+      <span>Ветер: <b id="hudWind" style="color:#94a3b8;">Штиль</b></span>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN MENU -->
+<div class="overlay" id="startOverlay">
+  <div class="card">
+    <div class="m-tag">ЭКСКЛЮЗИВ · 10 УНИКАЛЬНЫХ УРОВНЕЙ · ПОЛНЫЙ РЕМОНТ ФИЗИКИ</div>
+    <div class="m-title">НЕБЕСНЫЙ ПАРКУР</div>
+    <p class="m-desc"><b>10 совершенно разных вручную собранных уровней</b> — от солнечных белых крыш и стеклянных атриумов до индустриального порта, башенных кранов, ночного неона под дождём, штормового ветра и финального Шпиля.</p>
+    <button class="btn btn-red" id="btnStart">ИГРАТЬ (<span id="startLvlLbl">Уровень 1</span>)</button>
+    <button class="btn btn-green" id="btnEndless" onclick="startEndlessMode()">БЕСКОНЕЧНЫЙ ПАРКУР</button>
+    <button class="btn btn-sec" id="btnOpenLevels">ВЫБОР УРОВНЯ (1–10)</button>
+    <button class="btn btn-ghost" onclick="goBackToPortal()">ВЫЙТИ НА САЙТ</button>
+  </div>
+</div>
+
+<!-- 10 LEVELS SELECTOR -->
+<div class="overlay hidden" id="levelsOverlay">
+  <div class="card wide">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px;">
+      <div>
+        <div class="m-tag">КАМПАНИЯ · 10 РАЗНЫХ МИРОВ</div>
+        <div class="m-title" style="font-size:24px;margin:0;">ВЫБОР УРОВНЯ (<span id="unlockedCnt">1</span>/10)</div>
+      </div>
+      <button class="btn btn-sec" id="btnCloseLevels" style="width:auto;margin:0;padding:8px 16px;">ЗАКРЫТЬ</button>
+    </div>
+    <div class="lvl-grid" id="levelsList"></div>
+  </div>
+</div>
+
+<!-- LEVEL COMPLETE OVERLAY -->
+<div class="overlay hidden" id="levelClearOverlay">
+  <div class="card" style="text-align:center;border-top-color:#22c55e;">
+    <div class="m-tag" style="color:#4ade80;" id="lcTag">УРОВЕНЬ 1 ПРОЙДЕН!</div>
+    <div class="m-title" id="lcTitle">Солнечные Крыши</div>
+    <p class="m-desc" id="lcStats">Время: 01:12 · Срывы: 2</p>
+    <button class="btn btn-green" id="btnNextLevel">СЛЕДУЮЩИЙ УРОВЕНЬ →</button>
+    <button class="btn btn-sec" id="btnReplayLevel">ПЕРЕИГРАТЬ ЭТОТ УРОВЕНЬ</button>
+    <button class="btn btn-ghost" id="btnClearLevels">ВЫБОР УРОВНЯ (1–10)</button>
+  </div>
+</div>
+
+<!-- PAUSE OVERLAY -->
+<div class="overlay hidden" id="pauseOverlay">
+  <div class="card">
+    <div class="m-tag">ПАУЗА</div>
+    <div class="m-title" style="font-size:26px;" id="pauseTitle">УРОВЕНЬ 1 / 10</div>
+    <button class="btn btn-red" id="btnResume">ПРОДОЛЖИТЬ</button>
+    <button class="btn btn-sec" id="btnRespawnCp">ВЕРНУТЬСЯ К ЧЕКПОИНТУ (R)</button>
+    <button class="btn btn-sec" id="btnRestartLvl">НАЧАТЬ УРОВЕНЬ ЗАНОВО</button>
+    <button class="btn btn-green" onclick="startEndlessMode()">БЕСКОНЕЧНЫЙ ПАРКУР</button>
+    <button class="btn btn-sec" id="btnPauseLevels">ВЫБОР УРОВНЯ (1–10)</button>
+    <button class="btn btn-sec" id="btnToggleMute">Звук: ВКЛ</button>
+    <button class="btn btn-ghost" onclick="goBackToPortal()">ВЫЙТИ НА САЙТ</button>
+  </div>
+</div>
+
+<!-- FINAL VICTORY 10/10 -->
+<div class="overlay hidden" id="victoryOverlay">
+  <div class="card" style="text-align:center;border-top-color:#22c55e;">
+    <div class="m-tag" style="color:#4ade80;">ВСЕ 10 УРОВНЕЙ ПОКОРЕНЫ!</div>
+    <div class="m-title" style="font-size:30px;">ЛЕГЕНДА ПАРКУРА</div>
+    <p class="m-desc" id="vicStats">Ты прошёл все 10 уникальных трасс до Главного Шпиля!</p>
+    <div style="background:rgba(56,189,248,0.12);border:1px solid rgba(56,189,248,0.45);border-radius:8px;padding:10px 14px;margin-bottom:18px;font-size:13px;color:#7dd3fc;font-weight:800;">
+      ★ Открыто эксклюзивное платиновое достижение: «Покоритель Вершины» (+1000 XP, +500 жетонов)
+    </div>
+    <button class="btn btn-red" id="btnVicLevels">ВЫБРАТЬ ЛЮБОЙ УРОВЕНЬ</button>
+    <button class="btn btn-ghost" onclick="goBackToPortal()">ВЫЙТИ НА САЙТ</button>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../../supabase-config.js"></script>
+<script src="../../achievements-data.js"></script>
+<script src="../../portal-core.js"></script>
+<script src="../../avatar-builder.js"></script>
+<script>
+function goBackToPortal() {
+  const params = new URLSearchParams(window.location.search);
+  const ret = params.get('return');
+  if (ret) { window.location.href = ret; return; }
+  window.location.href = '../../game.html?id=parkour100';
+}
+
+
+// ============================================================
+// 10 DISTINCT LEVEL METADATA & VISUAL THEMES
+// ============================================================
+const LEVELS = [
+  { id:1,  name:'Солнечные Крыши',       sub:'Разбег, подкаты под трубами, барьеры и первый Wall-Run', sky:0x60b2eb, fog:0x9bd3f7, fogD:0.0017, hemi:0.98, sun:1.35, wind:0,   rain:false, roofCol:'#dfe5ec', facA:'#e2e8f0', facB:'#cbd5e1', winCol:'#2563eb' },
+  { id:2,  name:'Стеклянный Квартал',    sub:'Хрупкие стеклянные крыши (0.55с) и быстрые зигзаги',     sky:0x38bdf8, fog:0x7dd3fc, fogD:0.0018, hemi:1.0,  sun:1.35, wind:0,   rain:false, roofCol:'#e0f2fe', facA:'#bae6fd', facB:'#e0f2fe', winCol:'#0284c7' },
+  { id:3,  name:'Индустриальный Порт',   sub:'Морские контейнеры, лазанье по сеткам (WASD) и Зиплайн', sky:0xd98a5f, fog:0xe5a47d, fogD:0.0020, hemi:0.88, sun:1.45, wind:0,   rain:false, roofCol:'#c2c7cc', facA:'#7c6b63', facB:'#64748b', winCol:'#fde68a' },
+  { id:4,  name:'Вентиляционная Шахта',  sub:'Гигантские турбины вверх, двойные подкаты и карнизы',    sky:0x94a3b8, fog:0xbad0e0, fogD:0.0022, hemi:0.92, sun:1.15, wind:0,   rain:false, roofCol:'#cbd5e1', facA:'#94a3b8', facB:'#64748b', winCol:'#334155' },
+  { id:5,  name:'Стройка Небоскрёба',    sub:'Настоящие башенные краны с подвижными балками и леса',   sky:0xe89b5a, fog:0xf2b982, fogD:0.0019, hemi:0.90, sun:1.45, wind:0.8, rain:false, roofCol:'#d6d3d1', facA:'#a8a29e', facB:'#78716c', winCol:'#fef08a' },
+  { id:6,  name:'Каньон Небоскрёбов',    sub:'Серии Wall-Run со стены на стену и повороты на 90°',     sky:0x4b5d82, fog:0x6e7ea3, fogD:0.0022, hemi:0.82, sun:1.15, wind:1.0, rain:false, roofCol:'#cfd6df', facA:'#64748b', facB:'#475569', winCol:'#fef08a' },
+  { id:7,  name:'Каскад Турников',       sub:'Перекладины над пропастью, вылеты в Wall-Run и зиплайн', sky:0x4aa9e6, fog:0x8bcaf2, fogD:0.0017, hemi:0.98, sun:1.38, wind:1.2, rain:false, roofCol:'#e2e8f0', facA:'#cbd5e1', facB:'#94a3b8', winCol:'#0369a1' },
+  { id:8,  name:'Ночной Неон',           sub:'Дождливая ночь, мокрые крыши, неон, стекло и турбины',   sky:0x0b1324, fog:0x111d36, fogD:0.0036, hemi:0.78, sun:0.95, wind:1.4, rain:true,  roofCol:'#303a4a', facA:'#1e293b', facB:'#172033', winCol:'#38bdf8' },
+  { id:9,  name:'Зона Шторма',           sub:'Сильный боковой ветер, узкие балки 0.45м и краны',       sky:0x334155, fog:0x475569, fogD:0.0028, hemi:0.82, sun:1.0,  wind:2.7, rain:true,  roofCol:'#94a3b8', facA:'#475569', facB:'#334155', winCol:'#facc15' },
+  { id:10, name:'Восхождение на Шпиль',  sub:'Финал: все механики в одной большой трассе к вершине!',  sky:0xc47b8c, fog:0xdf9ea8, fogD:0.0018, hemi:0.95, sun:1.45, wind:2.2, rain:false, roofCol:'#f1f5f9', facA:'#e2e8f0', facB:'#cbd5e1', winCol:'#fbbf24' }
+];
+
+// ============================================================
+// SAVE STATE
+// ============================================================
+const SAVE_KEY = 'sky_parkour_10levels_v7';
+let S = { curLvl: 1, maxLvl: 1, bestTimes: {}, endlessBest: 0, endlessCp: 0, totalDeaths: 0, completedAll: false };
+try { const r = localStorage.getItem(SAVE_KEY); if (r) Object.assign(S, JSON.parse(r)); } catch (e) {}
+function saveS() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) {} }
+document.getElementById('startLvlLbl').textContent = 'Уровень ' + Math.min(S.curLvl, 10);
+
+// ============================================================
+// PROCEDURAL AUDIO
+// ============================================================
+const SFX = {
+  ctx: null, muted: false, windGain: null,
+  init() {
+    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    this.ctx = new AC();
+    const len = this.ctx.sampleRate * 2, buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    const src = this.ctx.createBufferSource(); src.buffer = buf; src.loop = true;
+    const flt = this.ctx.createBiquadFilter(); flt.type = 'bandpass'; flt.frequency.value = 380; flt.Q.value = 1.2;
+    this.windGain = this.ctx.createGain(); this.windGain.gain.value = 0.012;
+    src.connect(flt); flt.connect(this.windGain); this.windGain.connect(this.ctx.destination);
+    src.start();
+  },
+  setWind(v) { if (this.windGain && !this.muted) this.windGain.gain.value = Math.min(0.11, 0.01 + v * 0.025); },
+  toggleMute() {
+    this.muted = !this.muted;
+    if (this.windGain) this.windGain.gain.value = this.muted ? 0 : 0.015;
+    document.getElementById('btnToggleMute').textContent = 'Звук: ' + (this.muted ? 'ВЫКЛ' : 'ВКЛ');
+  },
+  noise(dur, freq, vol) {
+    if (this.muted || !this.ctx) return;
+    const len = Math.floor(this.ctx.sampleRate * dur), buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.35));
+    const src = this.ctx.createBufferSource(); src.buffer = buf;
+    const flt = this.ctx.createBiquadFilter(); flt.type = 'lowpass'; flt.frequency.value = freq || 1000;
+    const g = this.ctx.createGain(); g.gain.value = vol || 0.14;
+    src.connect(flt); flt.connect(g); g.connect(this.ctx.destination); src.start();
+  },
+  tone(f1, f2, dur, type, vol) {
+    if (this.muted || !this.ctx) return;
+    const now = this.ctx.currentTime, o = this.ctx.createOscillator(), g = this.ctx.createGain();
+    o.type = type || 'sine'; o.frequency.setValueAtTime(f1, now);
+    if (f2) o.frequency.exponentialRampToValueAtTime(f2, now + dur);
+    g.gain.setValueAtTime(vol || 0.07, now); g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+    o.connect(g); g.connect(this.ctx.destination); o.start(now); o.stop(now + dur + 0.02);
+  },
+  step(m)  { this.noise(0.05, m ? 2000 : 720, m ? 0.11 : 0.09); },
+  jump()   { this.noise(0.08, 560, 0.1); this.tone(175, 290, 0.08, 'triangle', 0.06); },
+  kick()   { this.noise(0.11, 900, 0.15); this.tone(240, 520, 0.12, 'triangle', 0.09); },
+  land(h)  { this.noise(h ? 0.2 : 0.09, h ? 320 : 520, h ? 0.24 : 0.12); },
+  climb()  { this.noise(0.045, 1900, 0.08); this.tone(360, 440, 0.05, 'triangle', 0.04); },
+  mantle() { this.noise(0.14, 720, 0.14); this.tone(160, 260, 0.12, 'triangle', 0.07); },
+  slide()  { this.noise(0.28, 1300, 0.15); },
+  glass()  { this.noise(0.18, 4200, 0.22); this.tone(1800, 900, 0.12, 'sine', 0.08); },
+  zip()    { this.tone(820, 1450, 0.22, 'sawtooth', 0.06); },
+  swing()  { this.noise(0.12, 1100, 0.14); this.tone(260, 580, 0.16, 'sine', 0.09); },
+  cp()     { this.tone(523, 784, 0.14, 'triangle', 0.09); setTimeout(() => this.tone(784, 1046, 0.18, 'triangle', 0.09), 95); },
+  win()    { [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => this.tone(f, f * 1.02, 0.18, 'triangle', 0.1), i * 90)); },
+  fail()   { this.noise(0.3, 250, 0.28); this.tone(120, 44, 0.28, 'sawtooth', 0.12); }
+};
+
+// ============================================================
+// THREE.JS ENGINE & SHARED CLEAN TEXTURES
+// ============================================================
+const GROUND_Y = -44;
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.08, 600);
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.4));
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.08;
+document.body.appendChild(renderer.domElement);
+
+const hemiLight = new THREE.HemisphereLight(0xf0f8ff, 0x334155, 0.95);
+scene.add(hemiLight);
+const sunLight = new THREE.DirectionalLight(0xfff5e0, 1.35);
+sunLight.position.set(140, 210, -180);
+scene.add(sunLight);
+
+// First-person arms + subtle night headlamp
+scene.add(camera);
+const headLight = new THREE.PointLight(0x93c5fd, 0, 26, 1.4);
+camera.add(headLight);
+
+const _fpArms = (window.AvatarBuilder && AvatarBuilder.buildFirstPersonArms)
+  ? AvatarBuilder.buildFirstPersonArms(THREE)
+  : { group: new THREE.Group(), armL: new THREE.Group(), armR: new THREE.Group() };
+const armsGroup = _fpArms.group;
+const armL = _fpArms.armL, armR = _fpArms.armR;
+camera.add(armsGroup);
+
+// 3D Rain system (enabled on Levels 8 & 9)
+const RAIN_N = 400;
+const rainGeo = new THREE.BufferGeometry();
+const rainArr = new Float32Array(RAIN_N * 3);
+for (let i = 0; i < RAIN_N; i++) {
+  rainArr[i*3] = (Math.random() - 0.5) * 40;
+  rainArr[i*3+1] = (Math.random() - 0.5) * 26;
+  rainArr[i*3+2] = (Math.random() - 0.5) * 40;
+}
+rainGeo.setAttribute('position', new THREE.BufferAttribute(rainArr, 3));
+const rainPoints = new THREE.Points(rainGeo, new THREE.PointsMaterial({ color: 0x94a3b8, size: 0.09, transparent: true, opacity: 0.55 }));
+rainPoints.visible = false;
+scene.add(rainPoints);
+
+// Texture Generators
+function makeRoofTex(hex) {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+  const g = c.getContext('2d');
+  g.fillStyle = hex; g.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 2000; i++) {
+    g.fillStyle = (i % 2 === 0) ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)';
+    g.fillRect((i * 73) % 256, (i * 139) % 256, 3, 2);
+  }
+  g.strokeStyle = 'rgba(30,41,59,0.25)'; g.lineWidth = 3;
+  g.strokeRect(2, 2, 252, 252);
+  g.beginPath(); g.moveTo(128, 0); g.lineTo(128, 256); g.moveTo(0, 128); g.lineTo(256, 128); g.stroke();
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
+}
+function makeFacTex(baseHex, winHex) {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+  const g = c.getContext('2d');
+  g.fillStyle = baseHex; g.fillRect(0, 0, 256, 256);
+  for (let y = 10; y < 246; y += 28) {
+    for (let x = 12; x < 244; x += 30) {
+      g.fillStyle = winHex; g.fillRect(x, y, 18, 18);
+      g.fillStyle = 'rgba(255,255,255,0.18)'; g.fillRect(x + 2, y + 2, 6, 9);
+    }
+  }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
+}
+function makeWallRunTex() {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+  const g = c.getContext('2d');
+  g.fillStyle = '#f1f5f9'; g.fillRect(0, 0, 256, 256);
+  g.fillStyle = '#dc2626'; g.fillRect(0, 82, 256, 92);
+  g.fillStyle = '#ffffff';
+  for (let x = 16; x < 240; x += 64) {
+    g.beginPath(); g.moveTo(x, 106); g.lineTo(x + 28, 128); g.lineTo(x, 150); g.lineTo(x + 14, 150); g.lineTo(x + 42, 128); g.lineTo(x + 14, 106); g.closePath(); g.fill();
+  }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
+}
+function makeClimbTex() {
+  const c = document.createElement('canvas'); c.width = 128; c.height = 128;
+  const g = c.getContext('2d');
+  g.fillStyle = '#1e293b'; g.fillRect(0, 0, 128, 128);
+  g.strokeStyle = '#f59e0b'; g.lineWidth = 7;
+  for (let y = 16; y < 128; y += 32) { g.beginPath(); g.moveTo(0, y); g.lineTo(128, y); g.stroke(); }
+  g.strokeStyle = '#cbd5e1'; g.lineWidth = 4;
+  for (let x = 22; x < 128; x += 42) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 128); g.stroke(); }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
+}
+function makeHazardTex() {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 64;
+  const g = c.getContext('2d');
+  g.fillStyle = '#f59e0b'; g.fillRect(0, 0, 256, 64);
+  g.fillStyle = '#18181b';
+  for (let x = -64; x < 320; x += 32) {
+    g.beginPath(); g.moveTo(x, 0); g.lineTo(x + 16, 0); g.lineTo(x - 8, 64); g.lineTo(x - 24, 64); g.closePath(); g.fill();
+  }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
+}
+
+const MAT = {
+  wallRun: new THREE.MeshStandardMaterial({ map: makeWallRunTex(), roughness: 0.55 }),
+  climbGrid: new THREE.MeshStandardMaterial({ map: makeClimbTex(), roughness: 0.48, metalness: 0.45 }),
+  steel: new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.36, metalness: 0.78 }),
+  beamRust: new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.48, metalness: 0.55 }),
+  vent: new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.32, metalness: 0.72 }),
+  craneY: new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.42, metalness: 0.45 }),
+  hazard: new THREE.MeshStandardMaterial({ map: makeHazardTex(), roughness: 0.5 }),
+  glass: new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.25, transparent: true, opacity: 0.62, roughness: 0.08, metalness: 0.65 }),
+  contRed: new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.55 }),
+  contBlue: new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.55 }),
+  red: new THREE.MeshBasicMaterial({ color: 0xef4444 }),
+  green: new THREE.MeshBasicMaterial({ color: 0x22c55e }),
+  gold: new THREE.MeshBasicMaterial({ color: 0xf59e0b }),
+  cyan: new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
+};
+
+// ============================================================
+// LEVEL CONTAINER & POLISHED ARCHITECTURAL BUILDERS (ZERO CROOKED DECOR!)
+// ============================================================
+const levelGroup = new THREE.Group();
+scene.add(levelGroup);
+
+let solids = [], wallRuns = [], climbZones = [], ziplines = [], swingBars = [], updrafts = [], movers = [], checkpoints = [];
+let spinningFans = [], floatingArrows = [];
+let curLvlMatRoof = null, curLvlFacA = null, curLvlFacB = null;
+let curLevelNum = 1, activeCp = 0, lvlTimer = 0, lvlDeaths = 0;
+let levelWindMax = 0, curWindX = 0;
+
+
+// Atmospheric Realism: distant skyline towers + floating air motes (zero lag!)
+const atmosGroup = new THREE.Group();
+scene.add(atmosGroup);
+(function buildCityBackdrop() {
+  const bMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.85, metalness: 0.25 });
+  for (let i = 0; i < 36; i++) {
+    const a = (i / 36) * Math.PI * 2;
+    const dist = 165 + (i % 4) * 38;
+    const w = 18 + (i % 3) * 8;
+    const h = 42 + ((i * 19) % 75);
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, w), bMat);
+    m.position.set(Math.cos(a) * dist, GROUND_Y + h / 2, -90 + Math.sin(a) * dist);
+    atmosGroup.add(m);
+  }
+})();
+
+const moteCount = 240;
+const motePos = new Float32Array(moteCount * 3);
+for (let i = 0; i < moteCount; i++) {
+  motePos[i * 3]     = (Math.random() - 0.5) * 90;
+  motePos[i * 3 + 1] = 6 + Math.random() * 45;
+  motePos[i * 3 + 2] = -240 + Math.random() * 260;
+}
+const moteGeo = new THREE.BufferGeometry();
+moteGeo.setAttribute('position', new THREE.BufferAttribute(motePos, 3));
+const airMotes = new THREE.Points(moteGeo, new THREE.PointsMaterial({ color: 0xe2e8f0, size: 0.22, transparent: true, opacity: 0.45 }));
+scene.add(airMotes);
+
+function clearWorld() {
+  while (levelGroup.children.length) levelGroup.remove(levelGroup.children[0]);
+  solids = []; wallRuns = []; climbZones = []; ziplines = []; swingBars = [];
+  updrafts = []; movers = []; checkpoints = []; spinningFans = []; floatingArrows = [];
+}
+
+function addSolid(cx, botY, cz, w, h, d, type, metal, mesh) {
+  const s = {
+    minX: cx - w / 2, maxX: cx + w / 2,
+    minY: botY, maxY: botY + h,
+    minZ: cz - d / 2, maxZ: cz + d / 2,
+    type: type || 'solid', metal: !!metal, mesh,
+    dx: 0, dy: 0, dz: 0, vState: 0, vTimer: 0
+  };
+  solids.push(s);
+  return s;
+}
+
+function addArrow(x, y, z, dirX, dirZ) {
+  const m = new THREE.Mesh(new THREE.ConeGeometry(0.4, 1.0, 4).rotateX(Math.PI / 2), MAT.red);
+  m.position.set(x, y, z); m.rotation.y = Math.atan2(dirX, dirZ);
+  levelGroup.add(m);
+  floatingArrows.push({ mesh: m, baseY: y, phase: (x + z) * 0.25 });
+}
+
+function addSign(x, topY, z, text, bgHex, rotY) {
+  const sc = document.createElement('canvas'); sc.width = 512; sc.height = 96;
+  const ctx = sc.getContext('2d');
+  ctx.fillStyle = bgHex || '#dc2626'; ctx.fillRect(0, 0, 512, 96);
+  ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 6; ctx.strokeRect(4, 4, 504, 88);
+  ctx.fillStyle = '#ffffff'; ctx.font = 'bold 34px Segoe UI,sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText(text, 256, 60);
+  const g = new THREE.Group(); g.position.set(x, topY, z);
+  if (rotY) g.rotation.y = rotY;
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 2.0, 8), MAT.steel); pole.position.y = 1.0; g.add(pole);
+  const baseP = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.1, 0.45), MAT.steel); baseP.position.y = 0.05; g.add(baseP);
+  const board = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.65, 0.12), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(sc) }));
+  board.position.y = 2.15; g.add(board);
+  levelGroup.add(g);
+}
+
+// 1. Clean Grounded Building (Zero Z-fighting parapet trim)
+let fTog = 0;
+function buildRoof(cx, topY, cz, w, d, launchEdge) {
+  const totalH = topY - GROUND_Y;
+  const body = new THREE.Mesh(new THREE.BoxGeometry(w, totalH - 0.36, d), (fTog++ % 2 === 0) ? curLvlFacA : curLvlFacB);
+  body.position.set(cx, GROUND_Y + (totalH - 0.36) / 2, cz); levelGroup.add(body);
+  const deck = new THREE.Mesh(new THREE.BoxGeometry(w + 0.12, 0.36, d + 0.12), curLvlMatRoof);
+  deck.position.set(cx, topY - 0.18, cz); levelGroup.add(deck);
+  if (launchEdge === 'north') {
+    const st = new THREE.Mesh(new THREE.BoxGeometry(w, 0.04, 0.38), MAT.red);
+    st.position.set(cx, topY + 0.025, cz - d / 2 + 0.22); levelGroup.add(st);
+  } else if (launchEdge === 'east') {
+    const st = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.04, d), MAT.red);
+    st.position.set(cx + w / 2 - 0.22, topY + 0.025, cz); levelGroup.add(st);
+  }
+  return addSolid(cx, GROUND_Y, cz, w, totalH, d, 'solid', false, body);
+}
+
+// 2. Grounded Slide Pipe with REAL Side Support Frames on Roof!
+function buildSlidePipe(cx, clearY, roofY, cz, w, d, alongX) {
+  const pH = 0.95;
+  const pipe = new THREE.Mesh(new THREE.BoxGeometry(w, pH, d), MAT.vent);
+  pipe.position.set(cx, clearY + pH / 2, cz); levelGroup.add(pipe);
+  const haz = new THREE.Mesh(new THREE.BoxGeometry(w + 0.04, 0.16, d + 0.04), MAT.hazard);
+  haz.position.set(cx, clearY + 0.1, cz); levelGroup.add(haz);
+  // Proper grounded side stanchions down to roofY!
+  const legH = (clearY + pH) - roofY;
+  const offsets = alongX ? [[0, -d / 2 - 0.14], [0, d / 2 + 0.14]] : [[-w / 2 - 0.14, 0], [w / 2 + 0.14, 0]];
+  offsets.forEach(([ox, oz]) => {
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.26, legH, 0.26), MAT.steel);
+    leg.position.set(cx + ox, roofY + legH / 2, cz + oz); levelGroup.add(leg);
+  });
+  return addSolid(cx, clearY, cz, w, pH, d, 'solid', true, pipe);
+}
+
+// 3. Clean Barrier on Roof
+function buildBarrier(cx, roofY, cz, w, h, d) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), MAT.steel);
+  m.position.set(cx, roofY + h / 2, cz); levelGroup.add(m);
+  const st = new THREE.Mesh(new THREE.BoxGeometry(w + 0.04, 0.18, d + 0.04), MAT.hazard);
+  st.position.set(cx, roofY + h - 0.1, cz); levelGroup.add(st);
+  return addSolid(cx, roofY, cz, w, h, d, 'solid', false, m);
+}
+
+// 4. Zero-Z-Fight Wall-Run Skyscraper (panel sits cleanly +0.08m in front of facade!)
+let wrId = 1;
+function buildWallRun(cx, runBotY, cz, len, runH, axis, side) {
+  const thick = 5.2, topY = runBotY + runH + 4.5, totalH = topY - GROUND_Y;
+  let bX = cx, bZ = cz, bW = thick, bD = len + 1.2;
+  let pX = cx, pZ = cz, pW = 0.12, pD = len;
+  let nX = -side, nZ = 0, tX = 0, tZ = -1;
+  let minX, maxX, minZ, maxZ;
+  if (axis === 'z') {
+    bX = cx + side * (thick / 2);
+    pX = cx - side * 0.08;
+    minX = Math.min(pX, pX + nX * 1.15); maxX = Math.max(pX, pX + nX * 1.15);
+    minZ = cz - len / 2; maxZ = cz + len / 2;
+  } else {
+    bW = len + 1.2; bD = thick; bZ = cz + side * (thick / 2);
+    pW = len; pD = 0.12; pZ = cz - side * 0.08;
+    nX = 0; nZ = -side; tX = 1; tZ = 0;
+    minX = cx - len / 2; maxX = cx + len / 2;
+    minZ = Math.min(pZ, pZ + nZ * 1.15); maxZ = Math.max(pZ, pZ + nZ * 1.15);
+  }
+  const bld = new THREE.Mesh(new THREE.BoxGeometry(bW, totalH, bD), curLvlFacB);
+  bld.position.set(bX, GROUND_Y + totalH / 2, bZ); levelGroup.add(bld);
+  addSolid(bX, GROUND_Y, bZ, bW, totalH, bD, 'solid', false, bld);
+
+  const panel = new THREE.Mesh(new THREE.BoxGeometry(pW, runH, pD), MAT.wallRun);
+  panel.position.set(pX, runBotY + runH / 2, pZ); levelGroup.add(panel);
+  wallRuns.push({ id: wrId++, faceX: pX, faceZ: pZ, minX, maxX, minY: runBotY - 0.3, maxY: runBotY + runH, minZ, maxZ, normalX: nX, normalZ: nZ, tangentX: tX, tangentZ: tZ });
+}
+
+// 5. Zero-Z-Fight Climbable Wall Grid (offset cleanly from building face!)
+let clId = 1;
+function buildClimbWall(cx, botY, topY, cz, width, faceDir) {
+  const h = topY - botY;
+  const gW = (faceDir === 'south' || faceDir === 'north') ? width : 0.16;
+  const gD = (faceDir === 'west' || faceDir === 'east') ? width : 0.16;
+  let nX = 0, nZ = 1, offX = 0, offZ = 0.10;
+  if (faceDir === 'north') { nZ = -1; offZ = -0.10; }
+  else if (faceDir === 'east') { nX = 1; nZ = 0; offX = 0.10; offZ = 0; }
+  else if (faceDir === 'west') { nX = -1; nZ = 0; offX = -0.10; offZ = 0; }
+
+  const px = cx + offX, pz = cz + offZ;
+  const grid = new THREE.Mesh(new THREE.BoxGeometry(gW, h, gD), MAT.climbGrid);
+  grid.position.set(px, botY + h / 2, pz); levelGroup.add(grid);
+  const topBar = new THREE.Mesh(new THREE.BoxGeometry(gW + 0.12, 0.16, gD + 0.12), MAT.green);
+  topBar.position.set(px, topY + 0.08, pz); levelGroup.add(topBar);
+
+  let minX = px - width/2, maxX = px + width/2, minZ = pz - 0.3, maxZ = pz + 0.9;
+  if (faceDir === 'north') { minZ = pz - 0.9; maxZ = pz + 0.3; }
+  else if (faceDir === 'east') { minX = px - 0.3; maxX = px + 0.9; minZ = pz - width/2; maxZ = pz + width/2; }
+  else if (faceDir === 'west') { minX = px - 0.9; maxX = px + 0.3; minZ = pz - width/2; maxZ = pz + width/2; }
+
+  climbZones.push({ id: clId++, faceX: px, faceZ: pz, minX, maxX, minY: botY - 0.2, maxY: topY + 0.3, minZ, maxZ, normalX: nX, normalZ: nZ, topY });
+}
+
+// 6. Grounded Glass Panel with Clean 4-Bar Perimeter Frame & Support Columns (Zero Z-fighting!)
+function buildGlass(cx, topY, cz, w, d) {
+  const h = 0.2;
+  const mat = MAT.glass.clone();
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w - 0.16, h, d - 0.16), mat);
+  m.position.set(cx, topY - h / 2, cz); levelGroup.add(m);
+  // Clean 4-side steel frame + 2 grounded support columns
+  const f1 = new THREE.Mesh(new THREE.BoxGeometry(w, h + 0.04, 0.12), MAT.steel); f1.position.set(cx, topY - h/2, cz - d/2 + 0.06); levelGroup.add(f1);
+  const f2 = new THREE.Mesh(new THREE.BoxGeometry(w, h + 0.04, 0.12), MAT.steel); f2.position.set(cx, topY - h/2, cz + d/2 - 0.06); levelGroup.add(f2);
+  const f3 = new THREE.Mesh(new THREE.BoxGeometry(0.12, h + 0.04, d), MAT.steel); f3.position.set(cx - w/2 + 0.06, topY - h/2, cz); levelGroup.add(f3);
+  const f4 = new THREE.Mesh(new THREE.BoxGeometry(0.12, h + 0.04, d), MAT.steel); f4.position.set(cx + w/2 - 0.06, topY - h/2, cz); levelGroup.add(f4);
+  const colH = (topY - h) - GROUND_Y;
+  const col = new THREE.Mesh(new THREE.BoxGeometry(0.24, colH, 0.24), MAT.steel);
+  col.position.set(cx, GROUND_Y + colH / 2, cz); levelGroup.add(col);
+  return addSolid(cx, topY - h, cz, w, h, d, 'glass', true, m);
+}
+
+// 7. Grounded Steel I-Beam with Twin End Columns
+function buildBeam(cx, topY, cz, w, d) {
+  const h = 0.42;
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), MAT.beamRust);
+  m.position.set(cx, topY - h / 2, cz); levelGroup.add(m);
+  const colH = (topY - h) - GROUND_Y;
+  const cGeo = new THREE.BoxGeometry(Math.min(w, 0.36), colH, Math.min(d, 0.36));
+  const c1 = new THREE.Mesh(cGeo, MAT.steel); c1.position.set(cx, GROUND_Y + colH / 2, cz); levelGroup.add(c1);
+  return addSolid(cx, topY - h, cz, w, h, d, 'solid', true, m);
+}
+
+// 8. Grounded Swing Bar Portal Gantry (Twin Steel Towers from Ground — NEVER FLOATS!)
+function buildSwingBar(cx, y, cz, axis, lx, lz) {
+  const span = 4.0;
+  const bar = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.09, 0.09, span, 10).rotateZ(axis === 'x' ? Math.PI / 2 : 0).rotateX(axis === 'z' ? Math.PI / 2 : 0),
+    MAT.red
+  );
+  bar.position.set(cx, y, cz); levelGroup.add(bar);
+  // Two full steel portal columns extending down to GROUND_Y + top crossbar!
+  const colH = (y + 1.2) - GROUND_Y;
+  [-span / 2, span / 2].forEach(off => {
+    const col = new THREE.Mesh(new THREE.BoxGeometry(0.28, colH, 0.28), MAT.steel);
+    col.position.set(cx + (axis === 'x' ? off : 0), GROUND_Y + colH / 2, cz + (axis === 'z' ? off : 0));
+    levelGroup.add(col);
+  });
+  const topBeam = new THREE.Mesh(
+    new THREE.BoxGeometry(axis === 'x' ? span + 0.4 : 0.3, 0.28, axis === 'z' ? span + 0.4 : 0.3),
+    MAT.steel
+  );
+  topBeam.position.set(cx, y + 1.2, cz); levelGroup.add(topBeam);
+  swingBars.push({ pos: new THREE.Vector3(cx, y, cz), lx, lz, cd: 0 });
+}
+
+// 9. Zipline with Grounded Steel Anchor Towers
+function buildZipline(x1, y1, z1, x2, y2, z2) {
+  const s = new THREE.Vector3(x1, y1, z1), e = new THREE.Vector3(x2, y2, z2);
+  const diff = new THREE.Vector3().subVectors(e, s), len = diff.length();
+  const mid = new THREE.Vector3().addVectors(s, e).multiplyScalar(0.5);
+  [s, e].forEach(pt => {
+    const p = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.14, 3.0, 8), MAT.steel);
+    p.position.set(pt.x, pt.y - 1.4, pt.z); levelGroup.add(p);
+    const orb = new THREE.Mesh(new THREE.SphereGeometry(0.32, 10, 10), MAT.gold);
+    orb.position.set(pt.x, pt.y + 0.15, pt.z); levelGroup.add(orb);
+  });
+  const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, len, 8), MAT.gold);
+  cable.position.copy(mid);
+  cable.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), diff.clone().normalize());
+  levelGroup.add(cable);
+  ziplines.push({ start: s, end: e, dir: diff.clone().normalize(), len });
+}
+
+// 10. Updraft Turbine Fan mounted flush on Roof
+function buildTurbine(cx, roofY, cz, r, liftH) {
+  const ring = new THREE.Mesh(new THREE.CylinderGeometry(r, r + 0.2, 0.5, 16), MAT.steel);
+  ring.position.set(cx, roofY + 0.25, cz); levelGroup.add(ring);
+  const fan = new THREE.Group(); fan.position.set(cx, roofY + 0.4, cz);
+  for (let i = 0; i < 4; i++) {
+    const b = new THREE.Mesh(new THREE.BoxGeometry(r * 1.7, 0.08, 0.34), MAT.vent);
+    b.rotation.y = (i * Math.PI) / 4; fan.add(b);
+  }
+  levelGroup.add(fan); spinningFans.push(fan);
+  const col = new THREE.Mesh(
+    new THREE.CylinderGeometry(r * 0.78, r * 0.88, liftH, 14, 1, true),
+    new THREE.MeshBasicMaterial({ color: 0x0ea5e9, transparent: true, opacity: 0.18, side: THREE.DoubleSide, depthWrite: false })
+  );
+  col.position.set(cx, roofY + liftH / 2, cz); levelGroup.add(col);
+  updrafts.push({ cx, cz, minY: roofY, maxY: roofY + liftH, r: r + 0.45 });
+}
+
+// 11. Tower Crane with Sliding Trolley on Top Jib!
+function buildCrane(cx, loadTopY, cz, w, d, axis, amp, spd, mastSide) {
+  const topY = loadTopY + 17, mastX = cx + mastSide * (amp + 5.5), mastH = topY - GROUND_Y;
+  const mast = new THREE.Mesh(new THREE.BoxGeometry(1.6, mastH, 1.6), MAT.craneY);
+  mast.position.set(mastX, GROUND_Y + mastH / 2, cz); levelGroup.add(mast);
+  const jib = new THREE.Mesh(new THREE.BoxGeometry((amp + 5.5) * 2 + 5, 1.3, 1.3), MAT.craneY);
+  jib.position.set(cx + mastSide * 1.6, topY, cz); levelGroup.add(jib);
+
+  const h = 0.42, g = new THREE.Group(); g.position.set(cx, loadTopY - h / 2, cz);
+  g.add(new THREE.Mesh(new THREE.BoxGeometry(w, h, d), MAT.beamRust));
+  g.add(new THREE.Mesh(new THREE.BoxGeometry(w + 0.04, 0.12, d + 0.04), MAT.hazard));
+  // Sliding trolley box at top of cables (connects cleanly to jib!)
+  const trolley = new THREE.Mesh(new THREE.BoxGeometry(w + 0.3, 0.65, 1.5), MAT.steel);
+  trolley.position.set(0, 17, 0); g.add(trolley);
+  [-w / 2 + 0.16, w / 2 - 0.16].forEach(kx => {
+    const cab = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 17, 5), MAT.steel);
+    cab.position.set(kx, 8.5, 0); g.add(cab);
+  });
+  levelGroup.add(g);
+  const s = addSolid(cx, loadTopY - h, cz, w, h, d, 'moving', true, g);
+  movers.push({ solid: s, group: g, trolley, baseX: cx, baseY: loadTopY - h / 2, baseZ: cz, w, h, d, axis, amp, spd, phase: Math.random() * 6.28 });
+}
+
+function buildContainer(cx, roofY, cz, w, h, d, mat) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat || MAT.contRed);
+  m.position.set(cx, roofY + h / 2, cz); levelGroup.add(m);
+  return addSolid(cx, roofY, cz, w, h, d, 'solid', true, m);
+}
+
+function buildCheckpoint(idx, tip, cx, topY, cz, isFinish, launchEdge) {
+  const w = isFinish ? 10 : 6.0, d = isFinish ? 10 : 6.0;
+  buildRoof(cx, topY, cz, w, d, isFinish ? null : launchEdge);
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 3.0, 8), MAT.steel);
+  pole.position.set(cx + w / 2 - 0.6, topY + 1.5, cz); levelGroup.add(pole);
+  const beacon = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.55, 0.55), isFinish ? MAT.gold : (idx === 0 ? MAT.green : MAT.red));
+  beacon.position.set(cx + w / 2 - 0.6, topY + 3.1, cz); levelGroup.add(beacon);
+  if (isFinish) {
+    const ring = new THREE.Mesh(new THREE.RingGeometry(3.0, 3.6, 32).rotateX(-Math.PI / 2), MAT.gold);
+    ring.position.set(cx, topY + 0.05, cz); levelGroup.add(ring);
+  }
+  checkpoints.push({ idx, tip, x: cx, y: topY, z: cz, beacon, isFinish: !!isFinish });
+}
+
+// Safe Backdrop City Builder: places skyscrapers strictly OUTSIDE the level's playable corridor!
+function buildSafeBackdrop(lvlMeta, minX, maxX, minZ, maxZ) {
+  const street = new THREE.Mesh(
+    new THREE.PlaneGeometry(1600, 1600),
+    new THREE.MeshStandardMaterial({ color: lvlMeta.rain ? 0x0f172a : 0x334155, roughness: 0.85 })
+  );
+  street.rotation.x = -Math.PI / 2; street.position.set((minX + maxX) / 2, GROUND_Y, (minZ + maxZ) / 2);
+  levelGroup.add(street);
+
+  // Place 70 neat background towers strictly outside [minX-24 .. maxX+24] x [minZ-24 .. maxZ+24]
+  let placed = 0;
+  for (let i = 0; i < 160 && placed < 70; i++) {
+    const bx = ((i * 73) % 360) - 180 + (minX + maxX) / 2;
+    const bz = ((i * 137) % 420) - 210 + (minZ + maxZ) / 2;
+    if (bx > minX - 28 && bx < maxX + 28 && bz > minZ - 28 && bz < maxZ + 28) continue;
+    const bh = 55 + ((i * 31) % 130);
+    const bw = 16 + (i % 4) * 5, bd = 16 + ((i + 1) % 4) * 5;
+    const bld = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), (i % 2 === 0) ? curLvlFacA : curLvlFacB);
+    bld.position.set(bx, GROUND_Y + bh / 2, bz); levelGroup.add(bld);
+    placed++;
+  }
+}
+
+// ============================================================
+// 10 HANDCRAFTED, 100% DIFFERENT PARKOUR LEVELS!
+// ============================================================
+function loadLevel(lvlNum) {
+  isEndless = false;
+  clearWorld();
+  curLevelNum = Math.max(1, Math.min(10, lvlNum));
+  S.curLvl = curLevelNum; saveS();
+
+  const L = LEVELS[curLevelNum - 1];
+  scene.background = new THREE.Color(L.sky);
+  scene.fog = new THREE.FogExp2(L.fog, L.fogD);
+  hemiLight.intensity = L.hemi;
+  sunLight.intensity = L.sun;
+  headLight.intensity = L.id === 8 ? 1.4 : 0;
+  rainPoints.visible = !!L.rain;
+  levelWindMax = L.wind;
+
+  curLvlMatRoof = new THREE.MeshStandardMaterial({ map: makeRoofTex(L.roofCol), roughness: 0.7 });
+  curLvlFacA = new THREE.MeshStandardMaterial({ map: makeFacTex(L.facA, L.winCol), roughness: 0.55 });
+  curLvlFacB = new THREE.MeshStandardMaterial({ map: makeFacTex(L.facB, L.winCol), roughness: 0.58 });
+
+  let x = 0, y = 0, z = 0;
+  let bMinX = 0, bMaxX = 0, bMinZ = 0, bMaxZ = 0;
+  function track(px, pz) {
+    bMinX = Math.min(bMinX, px); bMaxX = Math.max(bMaxX, px);
+    bMinZ = Math.min(bMinZ, pz); bMaxZ = Math.max(bMaxZ, pz);
+  }
+
+  // ---------------- LEVEL 1: СОЛНЕЧНЫЕ КРЫШИ ----------------
+  if (curLevelNum === 1) {
+    buildCheckpoint(0, 'Разбег [Shift], подкат под трубой [C], прыжок через барьер', 0, 0, 0, false, 'north');
+    addSign(2.4, 0, -2.5, 'ПОДКАТ [C] + БАРЬЕР ↑', '#dc2626');
+    buildRoof(0, 0, -12, 5.2, 11.5, 'north');
+    buildSlidePipe(0, 1.08, 0, -9.5, 4.8, 1.6, false);
+    buildBarrier(0, 0, -14.5, 4.8, 1.0, 0.45);
+    buildRoof(0, 0.8, -24.5, 4.8, 6.5, 'north');
+    buildCheckpoint(1, 'Прыгни рядом с красной стеной (W), затем жми Пробел для отскока!', 0, 1.2, -35.5, false, 'north');
+    addSign(2.4, 1.2, -38.0, 'БЕГ ПО СТЕНЕ [W + ПРОБЕЛ]', '#dc2626');
+    buildWallRun(-2.6, 1.0, -45.5, 11.0, 4.6, 'z', -1);
+    buildRoof(0, 2.2, -55.5, 5.2, 6.0, 'north');
+    buildWallRun(2.6, 2.0, -65.5, 11.0, 4.6, 'z', 1);
+    buildCheckpoint(2, 'Узкие балки и двойной подкат до финиша', 0, 3.2, -75.5, false, 'north');
+    buildBeam(0, 3.4, -85.0, 0.72, 8.5);
+    buildRoof(0, 3.8, -98.0, 4.8, 11.0, 'north');
+    buildSlidePipe(0, 4.88, 3.8, -95.0, 4.5, 1.6, false);
+    buildSlidePipe(0, 4.88, 3.8, -100.5, 4.5, 1.6, false);
+    buildCheckpoint(3, 'Финишная площадка!', 0, 4.2, -112.0, true);
+    track(-12, -118); track(12, 8);
+  }
+  // ---------------- LEVEL 2: СТЕКЛЯННЫЙ КВАРТАЛ ----------------
+  else if (curLevelNum === 2) {
+    buildCheckpoint(0, 'Хрупкое стекло рассыпается за 0.55с — беги без остановок!', 0, 0, 0, false, 'north');
+    addSign(2.4, 0, -2.5, 'СТЕКЛО БЬЁТСЯ — БЕГИ!', '#0ea5e9');
+    buildGlass(-1.4, 0.2, -7.5, 2.5, 3.8);
+    buildGlass(1.4,  0.5, -14.2, 2.5, 3.8);
+    buildGlass(-1.4, 0.8, -20.9, 2.5, 3.8);
+    buildGlass(0.0,  1.1, -27.6, 2.6, 3.8);
+    buildCheckpoint(1, 'Стеклянный зигзаг + турник над атриумом', 0, 1.4, -36.5, false, 'north');
+    buildGlass(-1.8, 1.6, -44.0, 2.4, 3.6);
+    buildSwingBar(0, 3.8, -51.5, 'x', 0, -1);
+    buildGlass(1.8,  2.2, -60.5, 2.4, 3.6);
+    buildGlass(0.0,  2.5, -67.2, 2.4, 3.6);
+    buildCheckpoint(2, 'Финальный стеклянный спринт + Wall-Run', 0, 2.8, -76.5, false, 'north');
+    buildWallRun(-2.5, 2.6, -86.5, 11.0, 4.6, 'z', -1);
+    buildGlass(0, 3.8, -96.5, 2.5, 3.8);
+    buildGlass(1.6, 4.1, -103.5, 2.4, 3.6);
+    buildGlass(0, 4.4, -110.5, 2.5, 3.8);
+    buildCheckpoint(3, 'Финиш!', 0, 4.8, -120.5, true);
+    track(-12, -126); track(12, 8);
+  }
+  // ---------------- LEVEL 3: ИНДУСТРИАЛЬНЫЙ ПОРТ ----------------
+  else if (curLevelNum === 3) {
+    buildCheckpoint(0, 'Контейнеры и жёлтые сетки: лезь вверх и вбок на WASD', 0, 0, 0, false, 'north');
+    addSign(2.4, 0, -2.5, 'ЛАЗАНЬЕ ПО СЕТКАМ [WASD]', '#d97706');
+    buildRoof(0, 0, -9.5, 6.8, 6.8, null);
+    buildContainer(0, 0, -9.5, 4.4, 3.8, 5.0, MAT.contRed);
+    buildClimbWall(0, 0, 3.8, -7.0, 3.8, 'south');
+    buildBeam(0, 3.8, -17.5, 0.65, 6.5);
+    buildRoof(0, 3.8, -26.5, 7.2, 7.0, null);
+    buildContainer(0, 3.8, -26.5, 4.6, 4.8, 5.2, MAT.contBlue);
+    buildClimbWall(0, 3.8, 8.6, -23.9, 4.0, 'south');
+    buildCheckpoint(1, 'Подойди к жёлтому тросу и нажми [E] — Зиплайн над портом!', 0, 8.6, -36.5, false, 'north');
+    addSign(2.4, 8.6, -39.0, 'ЗИПЛАЙН [E] →', '#d97706');
+    buildZipline(0, 10.6, -39.5, 0, 5.4, -76.0);
+    buildCheckpoint(2, 'Подъём по портовой башне к финишу', 0, 3.8, -79.5, false, 'north');
+    buildRoof(0, 13.0, -89.0, 7.0, 6.4, 'north');
+    buildClimbWall(0, 3.8, 13.0, -85.8, 5.2, 'south');
+    buildBeam(0, 13.2, -98.0, 0.6, 7.5);
+    buildCheckpoint(3, 'Финиш!', 0, 13.5, -109.5, true);
+    track(-12, -116); track(12, 8);
+  }
+  // ---------------- LEVEL 4: ВЕНТИЛЯЦИОННАЯ ШАХТА ----------------
+  else if (curLevelNum === 4) {
+    buildCheckpoint(0, 'Встань в голубой поток турбины — он поднимет тебя на 13м вверх!', 0, 0, 0, false, 'north');
+    addSign(2.4, 0, -2.5, 'ПОТОК ТУРБИНЫ ↑', '#0ea5e9');
+    buildTurbine(0, 0, -1.8, 2.4, 14.5);
+    buildRoof(0, 12.2, -11.5, 6.2, 6.5, 'north');
+    buildSlidePipe(0, 13.28, 12.2, -11.5, 5.8, 1.8, false);
+    buildCheckpoint(1, 'Двойной каскад турбин вверх (+26м)', 0, 12.6, -23.0, false, 'north');
+    buildTurbine(0, 12.6, -24.5, 2.4, 15.0);
+    buildRoof(0, 25.0, -34.5, 6.2, 6.2, 'north');
+    buildTurbine(0, 25.0, -36.0, 2.4, 15.0);
+    buildCheckpoint(2, 'Подкаты под трубами + финальный Wall-Run', 0, 37.5, -46.5, false, 'north');
+    buildRoof(0, 37.5, -59.5, 4.6, 13.0, 'north');
+    buildSlidePipe(0, 38.58, 37.5, -55.5, 4.4, 1.7, false);
+    buildBarrier(0, 37.5, -59.5, 4.4, 1.05, 0.45);
+    buildSlidePipe(0, 38.58, 37.5, -63.5, 4.4, 1.7, false);
+    buildWallRun(-2.5, 37.2, -73.0, 11.0, 4.6, 'z', -1);
+    buildCheckpoint(3, 'Финиш!', 0, 38.6, -84.0, true);
+    track(-12, -90); track(12, 8);
+  }
+  // ---------------- LEVEL 5: СТРОЙКА НЕБОСКРЁБА ----------------
+  else if (curLevelNum === 5) {
+    buildCheckpoint(0, 'Башенные краны с подвижными балками — лови ритм!', 0, 0, 0, false, 'north');
+    buildCrane(0, 0.5, -10.5, 1.4, 4.8, 'x', 3.4, 1.5, 1);
+    buildRoof(0, 1.0, -20.5, 4.8, 5.4, 'north');
+    buildCrane(0, 1.5, -30.5, 1.4, 4.8, 'x', 3.6, -1.65, -1);
+    buildCheckpoint(1, 'Узкие балки и вертикальный кран-лифт', 0, 2.0, -40.5, false, 'north');
+    buildBeam(-1.6, 2.2, -49.5, 0.56, 7.5);
+    buildBeam(1.6,  2.6, -58.5, 0.56, 7.5);
+    buildCrane(0, 3.8, -68.5, 1.5, 4.6, 'y', 2.2, 1.5, 1);
+    buildCheckpoint(2, 'Финальный кран + лазанье на верхнюю плиту', 0, 6.2, -79.0, false, 'north');
+    buildCrane(0, 6.6, -89.5, 1.2, 4.6, 'x', 3.8, 1.8, -1);
+    buildRoof(0, 15.0, -100.5, 6.8, 6.5, 'north');
+    buildClimbWall(0, 6.6, 15.0, -97.25, 5.0, 'south');
+    buildCheckpoint(3, 'Финиш!', 0, 15.0, -112.0, true);
+    track(-18, -118); track(18, 8);
+  }
+  // ---------------- LEVEL 6: КАНЬОН НЕБОСКРЁБОВ (90° ПОВОРОТ) ----------------
+  else if (curLevelNum === 6) {
+    buildCheckpoint(0, 'Двойной Wall-Run со стены на стену!', 0, 0, 0, false, 'north');
+    buildWallRun(-2.6, -0.2, -10.5, 10.8, 4.8, 'z', -1);
+    buildWallRun(2.6,   0.8, -21.0, 10.8, 4.8, 'z', 1);
+    buildCheckpoint(1, 'ПОВОРОТ НАПРАВО (+X): бег по стене вдоль восточного проспекта!', 0, 2.0, -31.5, false, 'east');
+    addSign(2.8, 2.0, -31.5, 'ПОВОРОТ НАПРАВО →', '#0ea5e9', -Math.PI / 2);
+    addArrow(5.0, 3.8, -31.5, 1, 0);
+    buildWallRun(11.0, 1.8, -34.0, 11.2, 4.8, 'x', -1);
+    buildRoof(21.5, 3.0, -31.5, 5.2, 4.8, 'east');
+    buildWallRun(32.0, 2.8, -29.0, 11.2, 4.8, 'x', 1);
+    buildCheckpoint(2, 'ПОВОРОТ НАЛЕВО (-Z): тройной Wall-Run до финиша!', 42.5, 4.2, -31.5, false, 'north');
+    addSign(42.5, 4.2, -34.2, 'НАЛЕВО ↑ (3 СТЕНЫ)', '#dc2626', 0);
+    addArrow(42.5, 6.0, -36.5, 0, -1);
+    buildWallRun(39.9, 4.0, -42.0, 10.5, 4.8, 'z', -1);
+    buildWallRun(45.1, 5.0, -52.5, 10.5, 4.8, 'z', 1);
+    buildWallRun(39.9, 6.0, -63.0, 10.5, 4.8, 'z', -1);
+    buildCheckpoint(3, 'Финиш!', 42.5, 7.2, -74.5, true);
+    track(-12, -82); track(56, 8);
+  }
+  // ---------------- LEVEL 7: КАСКАД ТУРНИКОВ ----------------
+  else if (curLevelNum === 7) {
+    buildCheckpoint(0, 'Прыгай на красные перекладины — 3 турника подряд!', 0, 0, 0, false, 'north');
+    addSign(2.4, 0, -2.5, 'ПРЫГАЙ НА ТУРНИКИ ↑', '#dc2626');
+    buildSwingBar(0, 2.2, -8.5, 'x', 0, -1);
+    buildSwingBar(0, 2.8, -17.5, 'x', 0, -1);
+    buildSwingBar(0, 3.4, -26.5, 'x', 0, -1);
+    buildCheckpoint(1, 'Вылет с турника прямо на красную стену Wall-Run!', 0, 2.4, -36.5, false, 'north');
+    buildSwingBar(0, 4.6, -45.0, 'x', 0, -1);
+    buildWallRun(-2.6, 3.6, -55.5, 11.2, 4.8, 'z', -1);
+    buildSwingBar(0, 6.4, -66.5, 'x', 0, -1);
+    buildCheckpoint(2, 'Скоростной Зиплайн [E] + финальные турники', 0, 5.5, -76.5, false, 'north');
+    buildZipline(0, 7.5, -79.5, 0, 2.5, -114.0);
+    buildRoof(0, 1.0, -117.5, 6.2, 6.2, 'north');
+    buildSwingBar(0, 3.2, -126.0, 'x', 0, -1);
+    buildSwingBar(0, 3.8, -135.0, 'x', 0, -1);
+    buildCheckpoint(3, 'Финиш!', 0, 3.0, -145.5, true);
+    track(-12, -152); track(12, 8);
+  }
+  // ---------------- LEVEL 8: НОЧНОЙ НЕОН (ДОЖДЬ) ----------------
+  else if (curLevelNum === 8) {
+    buildCheckpoint(0, 'Ночной дождь: стекло, подкат и турбина в свете неона', 0, 0, 0, false, 'north');
+    buildGlass(-1.5, 0.2, -7.5, 2.4, 3.6);
+    buildGlass(1.5,  0.5, -14.0, 2.4, 3.6);
+    buildRoof(0, 0.8, -23.5, 5.2, 7.5, 'north');
+    buildSlidePipe(0, 1.88, 0.8, -22.5, 4.8, 1.6, false);
+    buildTurbine(0, 0.8, -25.8, 2.3, 15.0);
+    buildCheckpoint(1, 'Ночное лазанье по сетке + двойной Wall-Run', 0, 13.5, -36.5, false, 'north');
+    buildRoof(0, 22.5, -45.5, 6.8, 6.2, 'north');
+    buildClimbWall(0, 13.5, 22.5, -42.4, 5.0, 'south');
+    buildWallRun(-2.6, 22.2, -55.0, 10.8, 4.8, 'z', -1);
+    buildWallRun(2.6,  23.2, -65.5, 10.8, 4.8, 'z', 1);
+    buildCheckpoint(2, 'Финал под дождём: зиплайн [E] + стеклянный мост', 0, 24.4, -76.0, false, 'north');
+    buildZipline(0, 26.4, -79.0, 0, 21.5, -112.0);
+    buildRoof(0, 20.0, -115.5, 6.0, 6.0, 'north');
+    buildGlass(-1.4, 20.3, -123.0, 2.3, 3.6);
+    buildGlass(1.4,  20.6, -129.8, 2.3, 3.6);
+    buildCheckpoint(3, 'Финиш!', 0, 21.0, -139.0, true);
+    track(-14, -146); track(14, 8);
+  }
+  // ---------------- LEVEL 9: ЗОНА ШТОРМА (СИЛЬНЫЙ ВЕТЕР!) ----------------
+  else if (curLevelNum === 9) {
+    buildCheckpoint(0, 'СИЛЬНЫЙ БОКОВОЙ ВЕТЕР! Следи за стрелкой ветра справа внизу', 0, 0, 0, false, 'north');
+    buildBeam(0, 0.3, -9.5, 0.48, 8.5);
+    buildBeam(-2.0, 0.7, -19.5, 0.46, 8.0);
+    buildBeam(1.8,  1.1, -29.5, 0.46, 8.0);
+    buildCheckpoint(1, 'Штормовые башенные краны при ветре!', 0, 1.5, -40.0, false, 'north');
+    buildCrane(0, 2.0, -50.5, 1.15, 4.6, 'x', 3.6, 1.85, 1);
+    buildCrane(0, 2.6, -61.0, 1.15, 4.6, 'x', 3.8, -2.0, -1);
+    buildGlass(0, 3.2, -70.5, 2.4, 3.6);
+    buildCheckpoint(2, 'Тройной Wall-Run в шторм + финальная бритвенная балка 0.42м', 0, 3.6, -79.5, false, 'north');
+    buildWallRun(-2.6, 3.4, -90.0, 10.6, 4.8, 'z', -1);
+    buildWallRun(2.6,  4.4, -100.5, 10.6, 4.8, 'z', 1);
+    buildWallRun(-2.6, 5.4, -111.0, 10.6, 4.8, 'z', -1);
+    buildBeam(0, 6.4, -122.0, 0.44, 8.5);
+    buildCheckpoint(3, 'Финиш!', 0, 6.8, -133.5, true);
+    track(-18, -140); track(18, 8);
+  }
+  // ---------------- LEVEL 10: ВОСХОЖДЕНИЕ НА ШПИЛЬ (ФИНАЛ!) ----------------
+  else {
+    buildCheckpoint(0, 'ФИНАЛ: Все механики! Стекло → Турники → Wall-Run', 0, 0, 0, false, 'north');
+    buildGlass(-1.4, 0.3, -7.5, 2.3, 3.5);
+    buildGlass(1.4,  0.6, -14.0, 2.3, 3.5);
+    buildSwingBar(0, 2.8, -22.0, 'x', 0, -1);
+    buildSwingBar(0, 3.4, -31.0, 'x', 0, -1);
+    buildWallRun(-2.6, 2.6, -41.5, 11.0, 4.8, 'z', -1);
+    buildCheckpoint(1, 'Зиплайн [E] → Турбина → Двойной кран', 0, 4.0, -52.0, false, 'north');
+    buildZipline(0, 6.0, -55.0, 0, 1.0, -90.0);
+    buildRoof(0, -0.5, -93.5, 6.4, 6.4, 'north');
+    buildTurbine(0, -0.5, -95.2, 2.5, 16.0);
+    buildRoof(0, 13.5, -106.0, 5.4, 5.8, 'north');
+    buildCrane(0, 14.0, -116.5, 1.1, 4.6, 'x', 3.6, 1.9, 1);
+    buildCrane(0, 14.8, -127.0, 1.1, 4.6, 'y', 2.2, 1.7, -1);
+    buildCheckpoint(2, 'Четверной Wall-Run над облаками!', 0, 17.0, -138.0, false, 'north');
+    buildWallRun(-2.6, 16.8, -148.5, 10.6, 4.8, 'z', -1);
+    buildWallRun(2.6,  17.8, -159.0, 10.6, 4.8, 'z', 1);
+    buildWallRun(-2.6, 18.8, -169.5, 10.6, 4.8, 'z', -1);
+    buildWallRun(2.6,  19.8, -180.0, 10.6, 4.8, 'z', 1);
+    buildCheckpoint(3, 'Последний рывок: балка 0.42м → подкат → финальная стена Шпиля!', 0, 21.0, -191.0, false, 'north');
+    buildBeam(0, 21.2, -200.5, 0.42, 8.5);
+    buildRoof(0, 21.5, -212.5, 4.6, 8.0, 'north');
+    buildSlidePipe(0, 22.58, 21.5, -212.5, 4.4, 1.7, false);
+    buildGlass(0, 21.8, -221.0, 2.4, 3.6);
+    buildCheckpoint(4, 'ВЕРШИНА ШПИЛЯ (ФИНИШ!)', 0, 32.0, -234.0, true);
+    buildClimbWall(0, 21.8, 32.0, -229.0, 5.8, 'south');
+    track(-18, -242); track(18, 8);
+  }
+
+  // Place directional floating arrows at every checkpoint pointing toward next CP
+  for (let i = 0; i < checkpoints.length - 1; i++) {
+    const a = checkpoints[i], b = checkpoints[i + 1];
+    const dx = b.x - a.x, dz = b.z - a.z, l = Math.hypot(dx, dz) || 1;
+    addArrow(a.x + (dx / l) * 3.8, a.y + 1.85, a.z + (dz / l) * 3.8, dx / l, dz / l);
+  }
+
+  buildSafeBackdrop(L, bMinX, bMaxX, bMinZ, bMaxZ);
+
+  activeCp = 0; lvlTimer = 0; lvlDeaths = 0;
+  respawnAtCp(false);
+  updateHud();
+}
+
+// ============================================================
+// BUG-FREE PARKOUR PHYSICS ENGINE
+// ============================================================
+
+// ============================================================
+// ENDLESS PARKOUR MODE (INFINITE PROCEDURAL COURSE + CHECKPOINTS)
+// ============================================================
+let isEndless = false;
+let endCurX = 0, endCurY = 12, endCurZ = 0, endSegIdx = 0;
+
+function showStyleMove(txt) {
+  const el = document.getElementById('styleFeed');
+  if (!el) return;
+  el.textContent = txt;
+  el.classList.add('on');
+  clearTimeout(showStyleMove._t);
+  showStyleMove._t = setTimeout(() => el.classList.remove('on'), 1100);
+}
+
+function appendEndlessSegment() {
+  endSegIdx++;
+  const diff = Math.min(1.0, endSegIdx * 0.06);
+  const steps = 6;
+  for (let s = 0; s < steps; s++) {
+    const gap = 3.8 + Math.random() * (2.2 + diff * 1.4);
+    const dy = (Math.random() - 0.42) * (1.8 + diff * 0.8);
+    const dx = (Math.random() - 0.5) * 4.2;
+    const w = Math.max(3.4, 5.8 - diff * 1.4);
+    const d = Math.max(4.5, 7.2 - diff * 1.2);
+    endCurX = Math.max(-18, Math.min(18, endCurX + dx));
+    endCurY = Math.max(6, Math.min(48, endCurY + dy));
+    endCurZ -= (gap + d * 0.5);
+
+    const roll = Math.random();
+    if (roll < 0.18 && s > 0 && s < steps - 1) {
+      // Wall-run side corridor
+      const side = Math.random() < 0.5 ? 1 : -1;
+      buildWallRun(endCurX + side * 2.2, endCurY - 0.4, endCurZ, 9.5, 3.6, 'z', side);
+      endCurZ -= 5.2;
+      buildRoof(endCurX, endCurY, endCurZ - 2.5, w + 1.2, 6.0, 'north');
+      endCurZ -= 5.5;
+    } else if (roll < 0.34 && s > 0) {
+      // Roof with grounded slide pipe
+      buildRoof(endCurX, endCurY, endCurZ, w + 1.2, d + 2.5, 'north');
+      buildSlidePipe(endCurX, endCurY + 1.15, endCurY, endCurZ, w + 0.6, 1.4, false);
+      endCurZ -= (d * 0.5 + 1.2);
+    } else if (roll < 0.48 && s > 0) {
+      // Roof with vault barrier
+      buildRoof(endCurX, endCurY, endCurZ, w + 1.0, d + 1.5, 'north');
+      buildBarrier(endCurX, endCurY, endCurZ, w * 0.85, 1.05, 0.7);
+      endCurZ -= (d * 0.5 + 0.8);
+    } else {
+      // Clean jump roof with red launch edge
+      buildRoof(endCurX, endCurY, endCurZ, w, d, 'north');
+      endCurZ -= d * 0.5;
+    }
+  }
+
+  // Checkpoint platform at the end of every segment!
+  endCurZ -= 6.5;
+  buildCheckpoint(checkpoints.length, `Бесконечный паркур · Сектор ${endSegIdx + 1}`, endCurX, endCurY, endCurZ, false, 'north');
+  endCurZ -= 3.2;
+}
+
+window.startEndlessMode = function() {
+  SFX.init();
+  isEndless = true;
+  clearWorld();
+  curLevelNum = 1;
+  if (!MAT.roofWhite) MAT.roofWhite = new THREE.MeshStandardMaterial({ map: makeRoofTex('#e2e8f0'), roughness: 0.72 });
+  if (!MAT.facA) MAT.facA = new THREE.MeshStandardMaterial({ map: makeFacTex('#334155', '#38bdf8'), roughness: 0.62 });
+  if (!MAT.facB) MAT.facB = new THREE.MeshStandardMaterial({ map: makeFacTex('#1e293b', '#f59e0b'), roughness: 0.65 });
+  curLvlMatRoof = MAT.roofWhite;
+  curLvlFacA = MAT.facA;
+  curLvlFacB = MAT.facB;
+  scene.background = new THREE.Color(0x0f172a);
+  scene.fog = new THREE.FogExp2(0x1e293b, 0.0042);
+  sunLight.intensity = 1.25; hemiLight.intensity = 0.85;
+  headLight.intensity = 0.6;
+  rainPoints.visible = false;
+  curWindX = 0;
+
+  const savedCp = Math.max(0, Math.floor(Number(S.endlessCp) || 0));
+  endCurX = 0; endCurY = 12; endCurZ = 0; endSegIdx = 0;
+  buildCheckpoint(0, 'Бесконечный паркур · Доберись до следующего чекпоинта!', 0, 12, 0, false, 'north');
+  endCurZ = -3.2;
+
+  // Generate enough segments so savedCp + 3 checkpoints ahead are always built
+  const neededSegments = Math.max(3, savedCp + 3);
+  while (endSegIdx < neededSegments) {
+    appendEndlessSegment();
+  }
+
+  activeCp = Math.min(savedCp, checkpoints.length - 1);
+  for (let i = 0; i <= activeCp; i++) {
+    if (checkpoints[i] && !checkpoints[i].isFinish && checkpoints[i].beacon) {
+      checkpoints[i].beacon.material = MAT.green;
+    }
+  }
+  lvlTimer = 0; lvlDeaths = 0;
+  respawnAtCp(false);
+  playing = true; paused = false;
+  ['startOverlay','levelsOverlay','levelClearOverlay','pauseOverlay','victoryOverlay'].forEach(id => document.getElementById(id).classList.add('hidden'));
+  document.getElementById('hud').style.display = 'block';
+  updateHud();
+  try { renderer.domElement.requestPointerLock(); } catch (e) {}
+  showBanner(
+    'БЕСКОНЕЧНЫЙ ПАРКУР',
+    activeCp > 0 ? `Возврат на чекпоинт #${activeCp + 1}!` : 'Чекпоинты каждые 6 платформ!',
+    2000
+  );
+};
+
+const P = {
+  pos: new THREE.Vector3(0, 0.2, 0),
+  vel: new THREE.Vector3(0, 0, 0),
+  yaw: 0, pitch: -0.04,
+  radius: 0.32, height: 1.72,
+  onGround: false, onMetal: false,
+  wallRunning: false, curWall: null, wallTimer: 0, wallCdId: -1, wallCdTimer: 0,
+  climbing: false, curClimb: null, climbCdId: -1, climbCdTimer: 0,
+  zipping: false, curZip: null, zipT: 0,
+  mantling: false, mantleFrom: new THREE.Vector3(), mantleTo: new THREE.Vector3(), mantleT: 0,
+  sliding: false, slideTimer: 0,
+  stamina: 100, coyote: 0, jumpBuf: 0,
+  peakY: 0, camRoll: 0, camShake: 0, rollT: 0, stepAccum: 0
+};
+const GRAVITY = 25.0;
+const JUMP_V  = 9.85;
+
+let playing = false, paused = false, bannerTimer = null;
+
+function showBanner(top, main, ms) {
+  document.getElementById('cbTop').textContent = top;
+  document.getElementById('cbMain').textContent = main;
+  const el = document.getElementById('centerBanner');
+  el.classList.add('show');
+  if (bannerTimer) clearTimeout(bannerTimer);
+  bannerTimer = setTimeout(() => el.classList.remove('show'), ms || 1800);
+}
+
+function respawnAtCp(countDeath) {
+  const cp = checkpoints[Math.min(activeCp, checkpoints.length - 1)];
+  P.pos.set(cp.x, cp.y + 0.12, cp.z);
+  P.vel.set(0, 0, 0);
+  P.onGround = false; P.wallRunning = false; P.climbing = false; P.zipping = false; P.mantling = false; P.sliding = false;
+  P.curWall = null; P.curClimb = null; P.wallCdId = -1; P.climbCdId = -1;
+  P.stamina = 100; P.peakY = cp.y; P.camRoll = 0; P.camShake = 0; P.rollT = 0;
+
+  const nextCp = checkpoints[Math.min(activeCp + 1, checkpoints.length - 1)];
+  if (nextCp && nextCp !== cp) P.yaw = Math.atan2(-(nextCp.x - cp.x), -(nextCp.z - cp.z));
+
+  for (const s of solids) {
+    if (s.type === 'glass') { s.vState = 0; s.vTimer = 0; s.mesh.visible = true; s.mesh.material.opacity = 0.62; }
+  }
+  if (countDeath) {
+    lvlDeaths++; S.totalDeaths++; saveS(); SFX.fail();
+    const fx = document.getElementById('fxOverlay');
+    fx.classList.add('fail'); setTimeout(() => fx.classList.remove('fail'), 260);
+  }
+  updateHud();
+}
+
+function unlockPkAch(id) { if (window.PortalCore && PortalCore.unlockAchievement) PortalCore.unlockAchievement(id); }
+
+function onLevelFinished() {
+  paused = true;
+  if (document.pointerLockElement) document.exitPointerLock();
+  SFX.win();
+
+  const key = 'L' + curLevelNum;
+  if (!S.bestTimes[key] || lvlTimer < S.bestTimes[key]) S.bestTimes[key] = Math.round(lvlTimer);
+  if (curLevelNum < 10 && curLevelNum + 1 > S.maxLvl) S.maxLvl = curLevelNum + 1;
+  if (curLevelNum >= 1 && curLevelNum <= 9) unlockPkAch('pk_lvl' + curLevelNum);
+  if (lvlDeaths === 0) unlockPkAch('pk_nodie');
+  if (lvlTimer <= 45) unlockPkAch('pk_fast');
+  if (curLevelNum === 10) {
+    S.completedAll = true;
+    unlockPkAch('parkour_complete');
+  }
+  saveS();
+
+  const m = String(Math.floor(lvlTimer / 60)).padStart(2, '0');
+  const s = String(Math.floor(lvlTimer % 60)).padStart(2, '0');
+
+  if (curLevelNum >= 10) {
+    document.getElementById('vicStats').textContent = `Уровень 10 пройден за ${m}:${s}! Все 10 уникальных уровней покорены (всего срывов: ${S.totalDeaths}).`;
+    document.getElementById('victoryOverlay').classList.remove('hidden');
+  } else {
+    document.getElementById('lcTag').textContent = `УРОВЕНЬ ${curLevelNum} / 10 ПРОЙДЕН!`;
+    document.getElementById('lcTitle').textContent = LEVELS[curLevelNum - 1].name;
+    document.getElementById('lcStats').textContent = `Время: ${m}:${s} · Срывы: ${lvlDeaths} · Впереди: Уровень ${curLevelNum + 1} «${LEVELS[curLevelNum].name}»`;
+    document.getElementById('levelClearOverlay').classList.remove('hidden');
+  }
+}
+
+function updateHud() {
+  const L = LEVELS[curLevelNum - 1];
+  const cp = checkpoints[Math.min(activeCp, checkpoints.length - 1)];
+  if (isEndless) {
+    document.getElementById('hudLvlTag').textContent = `БЕСКОНЕЧНЫЙ РЕЖИМ · РЕКОРД: ${S.endlessBest || 0}`;
+    document.getElementById('hudLvlTitle').textContent = 'Бесконечный Паркур';
+    document.getElementById('hudSecTip').textContent = cp ? cp.tip : 'Прыгай всё дальше и собирай чекпоинты!';
+    document.getElementById('hudLvlNum').textContent = `∞ #${activeCp + 1}`;
+    document.getElementById('pauseTitle').textContent = `БЕСКОНЕЧНЫЙ ПАРКУР (Чекпоинт #${activeCp + 1})`;
+  } else {
+    document.getElementById('hudLvlTag').textContent = `УРОВЕНЬ ${curLevelNum} / 10`;
+    document.getElementById('hudLvlTitle').textContent = L.name;
+    document.getElementById('hudSecTip').textContent = cp ? cp.tip : L.sub;
+    document.getElementById('hudLvlNum').textContent = `${curLevelNum}/10`;
+    document.getElementById('pauseTitle').textContent = `УРОВЕНЬ ${curLevelNum}: ${L.name}`;
+  }
+  const _hd = document.getElementById('hudDeaths'); if (_hd) _hd.textContent = lvlDeaths;
+
+  const pct = Math.round((activeCp / Math.max(1, checkpoints.length - 1)) * 100);
+  document.getElementById('hudCpInfo').textContent = `Чекпоинт ${activeCp + 1} / ${checkpoints.length}`;
+  document.getElementById('hudPct').textContent = pct + '%';
+  document.getElementById('hudProgFill').style.width = pct + '%';
+
+  const m = String(Math.floor(lvlTimer / 60)).padStart(2, '0');
+  const s = String(Math.floor(lvlTimer % 60)).padStart(2, '0');
+  document.getElementById('hudTime').textContent = `${m}:${s}`;
+  document.getElementById('hudSpd').textContent = Math.hypot(P.vel.x, P.vel.z).toFixed(1);
+  document.getElementById('hudStamFill').style.width = P.stamina + '%';
+
+  const wEl = document.getElementById('hudWind');
+  if (Math.abs(curWindX) < 0.35) { wEl.textContent = 'Штиль'; wEl.style.color = '#94a3b8'; }
+  else { wEl.textContent = (curWindX > 0 ? '→ ' : '← ') + Math.abs(curWindX).toFixed(1); wEl.style.color = '#fbbf24'; }
+
+  const st = document.getElementById('hudMoveState');
+  if (P.zipping) { st.textContent = 'ЗИПЛАЙН'; st.style.color = '#38bdf8'; }
+  else if (P.wallRunning) { st.textContent = 'БЕГ ПО СТЕНЕ'; st.style.color = '#f87171'; }
+  else if (P.climbing) { st.textContent = 'ЛАЗАНЬЕ'; st.style.color = '#fbbf24'; }
+  else if (P.sliding) { st.textContent = 'ПОДКАТ'; st.style.color = '#e2e8f0'; }
+  else if (P.mantling) { st.textContent = 'ЗАЦЕП'; st.style.color = '#4ade80'; }
+  else { st.textContent = 'НОРМА'; st.style.color = '#cbd5e1'; }
+}
+
+// ============================================================
+// 10-LEVEL SELECTOR UI
+// ============================================================
+function openLevelsModal() {
+  paused = true;
+  if (document.pointerLockElement) document.exitPointerLock();
+  ['startOverlay','pauseOverlay','levelClearOverlay','victoryOverlay'].forEach(id => document.getElementById(id).classList.add('hidden'));
+  document.getElementById('unlockedCnt').textContent = S.maxLvl;
+
+  const list = document.getElementById('levelsList');
+  list.innerHTML = '';
+  LEVELS.forEach(L => {
+    const unlocked = L.id <= S.maxLvl;
+    const done = !!S.bestTimes['L' + L.id];
+    const best = done ? `${String(Math.floor(S.bestTimes['L'+L.id]/60)).padStart(2,'0')}:${String(S.bestTimes['L'+L.id]%60).padStart(2,'0')}` : '';
+    const d = document.createElement('div');
+    d.className = 'lvl-card' + (!unlocked ? ' locked' : (L.id === curLevelNum ? ' cur' : (done ? ' done' : '')));
+    d.innerHTML = `
+      <div class="lc-top">
+        <span style="color:${unlocked ? '#f87171' : '#64748b'};">УРОВЕНЬ ${L.id} / 10</span>
+        <span style="color:${done ? '#4ade80' : '#94a3b8'};">${done ? '✓ ' + best : (unlocked ? 'ОТКРЫТ' : '🔒 ЗАКРЫТ')}</span>
+      </div>
+      <div class="lc-name">${L.name}</div>
+      <div class="lc-sub">${L.sub}</div>`;
+    if (unlocked) d.onclick = () => startLevel(L.id);
+    list.appendChild(d);
+  });
+  document.getElementById('levelsOverlay').classList.remove('hidden');
+}
+
+// ============================================================
+// INPUT
+// ============================================================
+const keys = {};
+let nearZip = null;
+
+function tryGrabZipline() {
+  if (!nearZip || P.zipping) return;
+  P.zipping = true; P.curZip = nearZip; P.zipT = 0;
+  P.wallRunning = false; P.climbing = false; P.sliding = false; P.mantling = false;
+  SFX.zip(); unlockPkAch('pk_zip'); showStyleMove('ZIPLINE');
+}
+
+window.addEventListener('keydown', e => {
+  keys[e.code] = true;
+  if (!playing || paused) return;
+  if (e.code === 'Space') { e.preventDefault(); P.jumpBuf = 0.15; }
+  if (e.code === 'KeyE') tryGrabZipline();
+  if (e.code === 'KeyR') respawnAtCp(false);
+  if (e.code === 'KeyL') openLevelsModal();
+  if ((e.code === 'KeyC' || e.code === 'ControlLeft') && P.onGround && !P.sliding && Math.hypot(P.vel.x, P.vel.z) > 5.2) {
+    P.sliding = true; P.slideTimer = 0.58; P.height = 0.92;
+    const sin = Math.sin(P.yaw), cos = Math.cos(P.yaw);
+    P.vel.x = -sin * 10.6; P.vel.z = -cos * 10.6;
+    SFX.slide(); unlockPkAch('pk_slide'); showStyleMove('POWER SLIDE');
+    const fx = document.getElementById('fxOverlay');
+    fx.classList.add('slide'); setTimeout(() => fx.classList.remove('slide'), 400);
+  }
+});
+window.addEventListener('keyup', e => { keys[e.code] = false; });
+
+
+window.__AH_MOBILE_API__ = {
+  look(dx, dy) {
+    if (!playing || paused) return;
+    P.yaw -= dx * 0.0042;
+    P.pitch = Math.max(-1.38, Math.min(1.38, P.pitch - dy * 0.0042));
+  }
+};
+
+window.addEventListener('mousemove', e => {
+  if (!playing || paused || document.pointerLockElement !== renderer.domElement) return;
+  P.yaw -= e.movementX * 0.0021;
+  P.pitch = Math.max(-1.38, Math.min(1.38, P.pitch - e.movementY * 0.0021));
+});
+window.addEventListener('mousedown', () => {
+  if (playing && !paused && document.pointerLockElement !== renderer.domElement) renderer.domElement.requestPointerLock();
+});
+document.addEventListener('pointerlockchange', () => {
+  if (playing && !paused && document.pointerLockElement !== renderer.domElement) {
+    paused = true; document.getElementById('pauseOverlay').classList.remove('hidden');
+  }
+});
+
+function startLevel(lvlNum) {
+  SFX.init();
+  playing = true; paused = false;
+  ['startOverlay','pauseOverlay','levelsOverlay','levelClearOverlay','victoryOverlay'].forEach(id => document.getElementById(id).classList.add('hidden'));
+  document.getElementById('hud').style.display = 'block';
+  document.getElementById('crosshair').style.display = 'block';
+  loadLevel(lvlNum);
+  renderer.domElement.requestPointerLock();
+}
+
+document.getElementById('btnStart').onclick = () => startLevel(S.curLvl);
+document.getElementById('btnOpenLevels').onclick = () => openLevelsModal();
+document.getElementById('btnCloseLevels').onclick = () => {
+  document.getElementById('levelsOverlay').classList.add('hidden');
+  if (playing) { paused = false; renderer.domElement.requestPointerLock(); }
+  else document.getElementById('startOverlay').classList.remove('hidden');
+};
+document.getElementById('btnResume').onclick = () => { paused = false; document.getElementById('pauseOverlay').classList.add('hidden'); renderer.domElement.requestPointerLock(); };
+document.getElementById('btnRespawnCp').onclick = () => { paused = false; document.getElementById('pauseOverlay').classList.add('hidden'); respawnAtCp(false); renderer.domElement.requestPointerLock(); };
+document.getElementById('btnRestartLvl').onclick = () => startLevel(curLevelNum);
+document.getElementById('btnPauseLevels').onclick = () => openLevelsModal();
+document.getElementById('btnNextLevel').onclick = () => startLevel(curLevelNum + 1);
+document.getElementById('btnReplayLevel').onclick = () => startLevel(curLevelNum);
+document.getElementById('btnClearLevels').onclick = () => openLevelsModal();
+document.getElementById('btnVicLevels').onclick = () => openLevelsModal();
+document.getElementById('btnToggleMute').onclick = () => SFX.toggleMute();
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+// ============================================================
+// EXACT COLLISION & SMOOTH MANTLE TARGETING
+// ============================================================
+function hitSolid(px, py, pz, r, h, s) {
+  if (s.type === 'glass' && s.vState === 2) return false;
+  return (px + r > s.minX && px - r < s.maxX && py + h > s.minY && py < s.maxY && pz + r > s.minZ && pz - r < s.maxZ);
+}
+function canStand() {
+  for (const s of solids) if (hitSolid(P.pos.x, P.pos.y, P.pos.z, P.radius, 1.72, s)) return false;
+  return true;
+}
+function beginMantle(s) {
+  P.mantling = true; P.mantleT = 0;
+  P.mantleFrom.copy(P.pos);
+  const tx = Math.max(s.minX + 0.35, Math.min(s.maxX - 0.35, P.pos.x));
+  const tz = Math.max(s.minZ + 0.35, Math.min(s.maxZ - 0.35, P.pos.z));
+  P.mantleTo.set(tx, s.maxY + 0.04, tz);
+  P.vel.set(0, 0, 0);
+  SFX.mantle(); unlockPkAch('pk_mantle'); showStyleMove('MANTLE VAULT');
+}
+
+// ============================================================
+// MAIN LOOP
+// ============================================================
+let lastT = performance.now(), hudTick = 0;
+const _wp = new THREE.Vector3();
+
+function animate(now) {
+  requestAnimationFrame(animate);
+  const dt = Math.min(0.036, (now - lastT) / 1000);
+  lastT = now;
+
+  spinningFans.forEach(f => f.rotation.y += dt * 7.5);
+  floatingArrows.forEach(a => { a.mesh.position.y = a.baseY + Math.sin(now * 0.004 + a.phase) * 0.24; });
+
+  if (!playing) {
+    const a = now * 0.00018;
+    camera.position.set(Math.sin(a) * 18, 12, 16 + Math.cos(a) * 6);
+    camera.lookAt(0, 4, -40);
+    if (playing && !paused) {
+    airMotes.position.set(P.pos.x, P.pos.y - 14, P.pos.z);
+    airMotes.rotation.y += dt * 0.05;
+  }
+  renderer.render(scene, camera);
+    return;
+  }
+
+  if (!paused) {
+    lvlTimer += dt;
+
+    if (rainPoints.visible) {
+      rainPoints.position.set(P.pos.x, P.pos.y, P.pos.z);
+      const rArr = rainPoints.geometry.attributes.position.array;
+      for (let i = 0; i < RAIN_N; i++) {
+        rArr[i*3+1] -= dt * 26; if (rArr[i*3+1] < -13) rArr[i*3+1] = 13;
+      }
+      rainPoints.geometry.attributes.position.needsUpdate = true;
+    }
+
+    // 1. Update Moving Crane Platforms + Glass Panels
+    for (const m of movers) {
+      const ox = m.group.position.x, oy = m.group.position.y, oz = m.group.position.z;
+      const off = Math.sin(now * 0.001 * m.spd + m.phase) * m.amp;
+      const nx = m.baseX + (m.axis === 'x' ? off : 0);
+      const ny = m.baseY + (m.axis === 'y' ? off : 0);
+      const nz = m.baseZ + (m.axis === 'z' ? off : 0);
+      m.group.position.set(nx, ny, nz);
+      // Keep trolley locked cleanly at top jib Y even when vertical crane moves!
+      if (m.axis === 'y') m.trolley.position.y = 17 - off;
+      m.solid.dx = nx - ox; m.solid.dy = ny - oy; m.solid.dz = nz - oz;
+      m.solid.minX = nx - m.w/2; m.solid.maxX = nx + m.w/2;
+      m.solid.minY = ny - m.h/2; m.solid.maxY = ny + m.h/2;
+      m.solid.minZ = nz - m.d/2; m.solid.maxZ = nz + m.d/2;
+    }
+    for (const s of solids) {
+      if (s.type === 'glass' && s.vState > 0) {
+        s.vTimer -= dt;
+        if (s.vState === 1) {
+          s.mesh.material.opacity = Math.max(0.15, (s.vTimer / 0.55) * 0.62);
+          if (s.vTimer <= 0) { s.vState = 2; s.vTimer = 3.0; s.mesh.visible = false; }
+        } else if (s.vState === 2 && s.vTimer <= 0) {
+          s.vState = 0; s.mesh.visible = true; s.mesh.material.opacity = 0.62;
+        }
+      }
+    }
+
+    if (P.wallCdTimer > 0) { P.wallCdTimer -= dt; if (P.wallCdTimer <= 0) P.wallCdId = -1; }
+    if (P.climbCdTimer > 0) { P.climbCdTimer -= dt; if (P.climbCdTimer <= 0) P.climbCdId = -1; }
+    if (P.jumpBuf > 0) P.jumpBuf = Math.max(0, P.jumpBuf - dt);
+
+    curWindX = levelWindMax > 0 ? Math.sin(now * 0.0006) * levelWindMax : 0;
+    SFX.setWind(Math.abs(curWindX));
+
+    const fwd = (keys['KeyW'] || keys['ArrowUp'] ? 1 : 0) - (keys['KeyS'] || keys['ArrowDown'] ? 1 : 0);
+    const str = (keys['KeyD'] || keys['ArrowRight'] ? 1 : 0) - (keys['KeyA'] || keys['ArrowLeft'] ? 1 : 0);
+    const wantCrouch = !!(keys['KeyC'] || keys['ControlLeft']);
+    const sprinting = !!(keys['ShiftLeft'] || keys['ShiftRight']) && fwd > 0 && P.stamina > 4 && !P.sliding && !wantCrouch;
+    if (sprinting && P.onGround) P.stamina = Math.max(0, P.stamina - dt * 14);
+    else P.stamina = Math.min(100, P.stamina + dt * 25);
+
+    if (P.sliding) {
+      P.slideTimer -= dt;
+      P.vel.x *= Math.max(0, 1 - dt * 1.4); P.vel.z *= Math.max(0, 1 - dt * 1.4);
+      if (P.slideTimer <= 0) P.sliding = false;
+    }
+    if (!P.sliding) {
+      if (wantCrouch) P.height = 0.94;
+      else if (P.height < 1.72 && canStand()) P.height = 1.72;
+    }
+
+    nearZip = null;
+    for (const z of ziplines) { if (P.pos.distanceTo(z.start) < 3.6) { nearZip = z; break; } }
+
+    let hintText = '';
+
+    // 2. State Machine: Zipline -> Mantle -> Wall-Climb -> Wall-Run -> Ground/Air
+    if (P.zipping && P.curZip) {
+      const z = P.curZip;
+      P.zipT += (20.0 / z.len) * dt;
+      const pt = new THREE.Vector3().lerpVectors(z.start, z.end, Math.min(1, P.zipT));
+      P.pos.set(pt.x, pt.y - 1.5, pt.z);
+      P.vel.copy(z.dir).multiplyScalar(14);
+      P.peakY = P.pos.y;
+      hintText = '⚡ ЗИПЛАЙН · Пробел — спрыгнуть';
+      if (P.zipT >= 1 || P.jumpBuf > 0) { P.zipping = false; P.curZip = null; P.jumpBuf = 0; P.vel.y = 5.4; SFX.jump(); }
+    } else if (P.mantling) {
+      P.mantleT = Math.min(1, P.mantleT + dt / 0.22);
+      P.pos.lerpVectors(P.mantleFrom, P.mantleTo, P.mantleT);
+      if (P.mantleT >= 1) P.mantling = false;
+    } else {
+      // Enter Wall-Climb?
+      if (!P.climbing) {
+        for (const cl of climbZones) {
+          if (cl.id === P.climbCdId) continue;
+          if (P.pos.x > cl.minX && P.pos.x < cl.maxX && P.pos.y + 1.1 > cl.minY && P.pos.y < cl.maxY && P.pos.z > cl.minZ && P.pos.z < cl.maxZ) {
+            if (fwd > 0 || !P.onGround) { P.climbing = true; P.curClimb = cl; P.wallRunning = false; P.vel.set(0, 0, 0); SFX.climb(); unlockPkAch('pk_climb'); break; }
+          }
+        }
+      }
+
+      if (P.climbing && P.curClimb) {
+        const cl = P.curClimb;
+        P.peakY = P.pos.y;
+        const rX = cl.normalZ, rZ = -cl.normalX;
+        // Lock cleanly 0.44m in front of grid face so player NEVER clips inside building!
+        if (cl.normalX !== 0) P.pos.x = cl.faceX + cl.normalX * 0.44;
+        if (cl.normalZ !== 0) P.pos.z = cl.faceZ + cl.normalZ * 0.44;
+        P.pos.y += fwd * 5.2 * dt;
+        P.pos.x += rX * str * 3.6 * dt;
+        P.pos.z += rZ * str * 3.6 * dt;
+        P.pos.x = Math.max(cl.minX + 0.1, Math.min(cl.maxX - 0.1, P.pos.x));
+        P.pos.z = Math.max(cl.minZ + 0.1, Math.min(cl.maxZ - 0.1, P.pos.z));
+        P.vel.set(0, 0, 0);
+        if (Math.abs(fwd) > 0 || Math.abs(str) > 0) {
+          P.stepAccum += dt * 3.8; if (P.stepAccum >= 1) { P.stepAccum = 0; SFX.climb(); }
+        }
+        hintText = '▲ ЛАЗАНЬЕ: WASD — лезть · Пробел — отпрыгнуть';
+        if (P.pos.y >= cl.topY - 0.3 && fwd > 0) {
+          P.climbing = false; P.curClimb = null; P.climbCdId = cl.id; P.climbCdTimer = 0.45;
+          P.mantling = true; P.mantleT = 0; P.mantleFrom.copy(P.pos);
+          P.mantleTo.set(P.pos.x - cl.normalX * 0.9, cl.topY + 0.06, P.pos.z - cl.normalZ * 0.9);
+          SFX.mantle();
+        } else if (P.pos.y <= cl.minY + 0.1 && fwd < 0) {
+          P.climbing = false; P.curClimb = null; P.climbCdId = cl.id; P.climbCdTimer = 0.35;
+        } else if (P.jumpBuf > 0) {
+          P.climbing = false; P.curClimb = null; P.climbCdId = cl.id; P.climbCdTimer = 0.45; P.jumpBuf = 0;
+          P.vel.x = cl.normalX * 6.8; P.vel.z = cl.normalZ * 6.8; P.vel.y = JUMP_V * 0.95; SFX.kick();
+        }
+      } else {
+        // Enter Wall-Run? (Check player is strictly on the playable front side of the wall!)
+        if (!P.wallRunning && !P.onGround && fwd > 0 && P.vel.y > -7.5) {
+          for (const w of wallRuns) {
+            if (w.id === P.wallCdId) continue;
+            const sideCheck = (P.pos.x - w.faceX) * w.normalX + (P.pos.z - w.faceZ) * w.normalZ;
+            if (sideCheck > 0.1 && P.pos.x > w.minX && P.pos.x < w.maxX && P.pos.y + 0.9 > w.minY && P.pos.y < w.maxY && P.pos.z > w.minZ && P.pos.z < w.maxZ) {
+              P.wallRunning = true; P.curWall = w; P.wallTimer = 1.9; unlockPkAch('pk_wallrun'); showStyleMove('WALL-RUN'); P.vel.y = Math.max(P.vel.y, 2.2); SFX.step(false); break;
+            }
+          }
+        }
+
+        if (P.wallRunning && P.curWall) {
+          const w = P.curWall;
+          P.wallTimer -= dt; P.peakY = P.pos.y;
+          const lookX = -Math.sin(P.yaw), lookZ = -Math.cos(P.yaw);
+          const sign = (lookX * w.tangentX + lookZ * w.tangentZ) >= 0 ? 1 : -1;
+          P.vel.x = w.tangentX * sign * 10.6;
+          P.vel.z = w.tangentZ * sign * 10.6;
+          P.vel.y = Math.max(-0.9, P.vel.y - GRAVITY * 0.13 * dt);
+          // Smooth magnetic pull (no sudden snap!)
+          if (w.normalX !== 0) P.pos.x += ((w.faceX + w.normalX * 0.54) - P.pos.x) * Math.min(1, dt * 18);
+          if (w.normalZ !== 0) P.pos.z += ((w.faceZ + w.normalZ * 0.54) - P.pos.z) * Math.min(1, dt * 18);
+          P.pos.x += P.vel.x * dt; P.pos.y += P.vel.y * dt; P.pos.z += P.vel.z * dt;
+          hintText = '⚡ БЕГ ПО СТЕНЕ · Пробел — отскок!';
+          const leftWall = (P.pos.x < w.minX - 0.35 || P.pos.x > w.maxX + 0.35 || P.pos.z < w.minZ - 0.35 || P.pos.z > w.maxZ + 0.35);
+          if (P.jumpBuf > 0) {
+            P.wallRunning = false; P.wallCdId = w.id; P.wallCdTimer = 0.45; P.curWall = null; P.jumpBuf = 0;
+            P.vel.x = w.normalX * 7.2 + w.tangentX * sign * 7.6;
+            P.vel.z = w.normalZ * 7.2 + w.tangentZ * sign * 7.6;
+            P.vel.y = JUMP_V * 1.04; SFX.kick();
+          } else if (P.wallTimer <= 0 || leftWall || fwd <= 0) {
+            P.wallRunning = false; P.wallCdId = w.id; P.wallCdTimer = 0.4; P.curWall = null;
+          }
+        } else {
+          // Normal Ground & Air Movement
+          if (!P.sliding) {
+            const targetSpd = wantCrouch ? 3.0 : (sprinting ? 9.6 : 5.6);
+            let wx = 0, wz = 0;
+            if (fwd !== 0 || str !== 0) {
+              const sin = Math.sin(P.yaw), cos = Math.cos(P.yaw);
+              wx = -sin * fwd + cos * str; wz = -cos * fwd - sin * str;
+              const l = Math.hypot(wx, wz) || 1;
+              wx = (wx / l) * targetSpd; wz = (wz / l) * targetSpd;
+            }
+            const accel = P.onGround ? 15.0 : 2.6;
+            P.vel.x += (wx - P.vel.x) * Math.min(1, accel * dt);
+            P.vel.z += (wz - P.vel.z) * Math.min(1, accel * dt);
+            if (Math.abs(curWindX) > 0.35) P.vel.x += curWindX * (P.onGround ? 0.35 : 0.68) * dt;
+          }
+
+          if (P.onGround) { P.coyote = 0.12; P.peakY = P.pos.y; }
+          else { P.coyote = Math.max(0, P.coyote - dt); if (P.pos.y > P.peakY) P.peakY = P.pos.y; }
+
+          if (P.jumpBuf > 0 && P.coyote > 0 && !P.sliding) {
+            P.vel.y = JUMP_V; P.onGround = false; P.coyote = 0; P.jumpBuf = 0; SFX.jump();
+          }
+
+          for (const u of updrafts) {
+            if (Math.hypot(P.pos.x - u.cx, P.pos.z - u.cz) < u.r && P.pos.y >= u.minY - 0.5 && P.pos.y <= u.maxY) {
+              P.vel.y = Math.min(15.5, P.vel.y + 42 * dt); P.onGround = false; P.peakY = P.pos.y;
+              hintText = '▲ ПОТОК ТУРБИНЫ'; unlockPkAch('pk_turb');
+            }
+          }
+          for (const sb of swingBars) {
+            if (sb.cd > 0) { sb.cd -= dt; continue; }
+            if (Math.hypot(P.pos.x - sb.pos.x, P.pos.z - sb.pos.z) < 2.2 && Math.abs((P.pos.y + 1.4) - sb.pos.y) < 1.4) {
+              sb.cd = 0.65;
+              const sin = Math.sin(P.yaw), cos = Math.cos(P.yaw);
+              P.vel.x = -sin * 9.8 + sb.lx * 2.4; P.vel.z = -cos * 9.8 + sb.lz * 2.4;
+              P.vel.y = 11.4; P.peakY = P.pos.y; SFX.swing(); unlockPkAch('pk_swing');
+            }
+          }
+
+          P.vel.y -= GRAVITY * dt;
+
+          const R = P.radius, H = P.height, STEP = 0.44;
+          P.pos.x += P.vel.x * dt;
+          for (const s of solids) {
+            if (hitSolid(P.pos.x, P.pos.y, P.pos.z, R, H, s)) {
+              if (P.onGround && s.maxY - P.pos.y <= STEP && s.maxY > P.pos.y) P.pos.y = s.maxY;
+              else if (!P.onGround && s.maxY - P.pos.y > 0.35 && s.maxY - P.pos.y <= 1.5 && fwd > 0) { beginMantle(s); break; }
+              else { P.pos.x = P.vel.x > 0 ? s.minX - R : s.maxX + R; P.vel.x = 0; }
+            }
+          }
+          if (!P.mantling) {
+            P.pos.z += P.vel.z * dt;
+            for (const s of solids) {
+              if (hitSolid(P.pos.x, P.pos.y, P.pos.z, R, H, s)) {
+                if (P.onGround && s.maxY - P.pos.y <= STEP && s.maxY > P.pos.y) P.pos.y = s.maxY;
+                else if (!P.onGround && s.maxY - P.pos.y > 0.35 && s.maxY - P.pos.y <= 1.5 && fwd > 0) { beginMantle(s); break; }
+                else { P.pos.z = P.vel.z > 0 ? s.minZ - R : s.maxZ + R; P.vel.z = 0; }
+              }
+            }
+          }
+          if (!P.mantling) {
+            const wasAir = !P.onGround;
+            P.pos.y += P.vel.y * dt;
+            let gSolid = null;
+            for (const s of solids) {
+              if (hitSolid(P.pos.x, P.pos.y, P.pos.z, R, H, s)) {
+                if (P.vel.y <= 0) { P.pos.y = s.maxY; P.vel.y = 0; gSolid = s; }
+                else { P.pos.y = s.minY - H; P.vel.y = 0; }
+              }
+            }
+            if (gSolid) {
+              if (wasAir) {
+                const fall = P.peakY - P.pos.y;
+                if (fall > (wantCrouch ? 15.0 : 9.0)) respawnAtCp(true);
+                else if (fall > 2.2) { SFX.land(fall > 5); P.camShake = Math.min(0.18, fall * 0.02); }
+              }
+              P.onGround = true; P.onMetal = gSolid.metal;
+              if (gSolid.type === 'moving') { P.pos.x += gSolid.dx; P.pos.y += gSolid.dy; P.pos.z += gSolid.dz; }
+              if (gSolid.type === 'glass' && gSolid.vState === 0) { gSolid.vState = 1; gSolid.vTimer = 0.55; SFX.glass(); unlockPkAch('pk_glass'); }
+            } else {
+              P.onGround = false;
+            }
+          }
+        }
+      }
+    }
+
+    const hSpd = Math.hypot(P.vel.x, P.vel.z);
+    if ((P.onGround || P.wallRunning) && hSpd > 2.0 && !P.sliding) {
+      P.stepAccum += dt * (hSpd * 0.38); if (P.stepAccum >= 1) { P.stepAccum = 0; SFX.step(P.onMetal); }
+    }
+
+    // Checkpoints & Level Finish
+    for (const cp of checkpoints) {
+      if (Math.hypot(P.pos.x - cp.x, P.pos.z - cp.z) < 4.5 && Math.abs(P.pos.y - cp.y) < 3.2) {
+        if (cp.idx > activeCp) {
+          activeCp = cp.idx;
+          if (!cp.isFinish) {
+            cp.beacon.material = MAT.green; SFX.cp();
+            if (isEndless === true) {
+              const passedCheckpoints = Math.max(1, Math.floor(Number(cp.idx) || 1));
+              S.endlessCp = passedCheckpoints;
+              if (passedCheckpoints > (S.endlessBest || 0)) {
+                S.endlessBest = passedCheckpoints;
+              }
+              saveS();
+              if (window.PortalCore) {
+                PortalCore.recordScore('parkour100', passedCheckpoints);
+                PortalCore.addXP(25, 4);
+              }
+              showBanner(`ЧЕКПОИНТ #${cp.idx + 1}`, `Рекорд: ${S.endlessBest || 0} · Генерируем дальше!`, 1600);
+              if (activeCp >= checkpoints.length - 2) appendEndlessSegment();
+            } else {
+              showBanner(`ЧЕКПОИНТ ${cp.idx + 1} / ${checkpoints.length}`, 'Прогресс сохранён', 1600);
+            }
+          }
+        }
+        if (cp.isFinish) { onLevelFinished(); break; }
+      }
+    }
+
+    const curCp = checkpoints[Math.min(activeCp, checkpoints.length - 1)];
+    if (curCp && P.pos.y < Math.max(GROUND_Y + 2, curCp.y - 22)) respawnAtCp(true);
+
+    // Camera & Arms
+    let targetRoll = -str * 0.02;
+    if (P.wallRunning && P.curWall) {
+      const lookX = -Math.sin(P.yaw), lookZ = -Math.cos(P.yaw);
+      const rightX = -lookZ, rightZ = lookX;
+      targetRoll = (rightX * P.curWall.normalX + rightZ * P.curWall.normalZ) > 0 ? -0.24 : 0.24;
+    } else if (P.sliding) targetRoll = 0.06;
+
+    P.camRoll += (targetRoll - P.camRoll) * Math.min(1, dt * 11);
+    P.camShake = Math.max(0, P.camShake - dt * 0.8);
+    const bobY = (P.onGround && hSpd > 1.5 && !P.sliding) ? Math.sin(now * 0.013) * (sprinting ? 0.05 : 0.025) : 0;
+
+    // 360° Parkour Roll pitch animation!
+    let rollPitch = 0, rollDip = 0;
+    if (P.rollT > 0) {
+      P.rollT = Math.max(0, P.rollT - dt);
+      const u = 1 - P.rollT / 0.42;
+      rollPitch = -Math.sin(u * Math.PI) * 1.15 - u * Math.PI * 2;
+      rollDip = Math.sin(u * Math.PI) * 0.65;
+    }
+
+    camera.position.set(P.pos.x, P.pos.y + P.height - 0.12 + bobY - P.camShake - rollDip, P.pos.z);
+    camera.rotation.order = 'YXZ';
+    camera.rotation.y = P.yaw; camera.rotation.x = P.pitch + rollPitch; camera.rotation.z = P.camRoll;
+
+    const targetFov = P.zipping ? 89 : (P.sliding ? 85 : (P.wallRunning ? 83 : (sprinting ? 80 : 75)));
+    camera.fov += (targetFov - camera.fov) * Math.min(1, dt * 10);
+    camera.updateProjectionMatrix();
+
+    // Stylish Mirror's Edge-style 1st-person arm choreography!
+    const runFreq = sprinting ? 0.016 : 0.012;
+    const swing = (P.onGround && hSpd > 1.5 && !P.sliding) ? Math.sin(now * runFreq) * (sprinting ? 0.19 : 0.12) : 0;
+    const climbSwing = P.climbing ? Math.sin(now * 0.016) * 0.16 : 0;
+    let lY = -0.34, rY = -0.34, lZ = -0.36 + swing, rZ = -0.36 - swing;
+    let lRotX = swing * 1.4, rRotX = -swing * 1.4, lRotZ = 0, rRotZ = 0;
+
+    if (P.wallRunning) {
+      // Wall-side arm reaches out to glide along the wall, other arm pumps!
+      const wallOnRight = P.camRoll < 0;
+      if (wallOnRight) { rY = -0.14; rZ = -0.48; rRotX = 0.35; rRotZ = -0.45; lY = -0.28 + Math.sin(now * 0.018) * 0.07; }
+      else { lY = -0.14; lZ = -0.48; lRotX = 0.35; lRotZ = 0.45; rY = -0.28 + Math.sin(now * 0.018) * 0.07; }
+    } else if (P.sliding) {
+      lY = -0.20; lZ = -0.46; lRotX = 0.45; lRotZ = 0.3;
+      rY = -0.32; rZ = -0.28; rRotX = -0.25;
+    } else if (P.mantling) {
+      lY = -0.06; rY = -0.06; lZ = -0.52; rZ = -0.52; lRotX = 0.55; rRotX = 0.55;
+    } else if (P.zipping) {
+      lY = -0.04; rY = -0.04; lZ = -0.44; rZ = -0.44; lRotX = 0.7; rRotX = 0.7;
+    } else if (P.climbing) {
+      lY = -0.16 + climbSwing; rY = -0.16 - climbSwing; lZ = -0.48; rZ = -0.48; lRotX = 0.4; rRotX = 0.4;
+    } else if (!P.onGround) {
+      // Airborne athletic pose
+      const airLift = Math.max(-0.12, Math.min(0.14, P.vel.y * 0.018));
+      lY = -0.26 + airLift; rY = -0.26 + airLift; lZ = -0.42; rZ = -0.42;
+      lRotX = 0.28; rRotX = 0.28; lRotZ = 0.14; rRotZ = -0.14;
+    }
+
+    armL.position.y += (lY - armL.position.y) * Math.min(1, dt * 15);
+    armR.position.y += (rY - armR.position.y) * Math.min(1, dt * 15);
+    armL.position.z += (lZ - armL.position.z) * Math.min(1, dt * 15);
+    armR.position.z += (rZ - armR.position.z) * Math.min(1, dt * 15);
+    armL.rotation.x += (lRotX - armL.rotation.x) * Math.min(1, dt * 14);
+    armR.rotation.x += (rRotX - armR.rotation.x) * Math.min(1, dt * 14);
+    armL.rotation.z += (lRotZ - armL.rotation.z) * Math.min(1, dt * 14);
+    armR.rotation.z += (rRotZ - armR.rotation.z) * Math.min(1, dt * 14);
+
+    if (!hintText && nearZip && !P.zipping) hintText = '[E] Схватиться за Зиплайн!';
+    const ah = document.getElementById('actionHint');
+    if (hintText) { ah.textContent = hintText; ah.style.display = 'block'; } else ah.style.display = 'none';
+    document.getElementById('crosshair').classList.toggle('hot', !!(nearZip || P.wallRunning || P.climbing));
+
+    const fx = document.getElementById('fxOverlay');
+    fx.classList.toggle('wall', P.wallRunning);
+    fx.classList.toggle('climb', P.climbing);
+    fx.classList.toggle('zip', P.zipping);
+
+    const nextCp = checkpoints[Math.min(activeCp + 1, checkpoints.length - 1)];
+    const mk = document.getElementById('cpMarker');
+    if (nextCp && activeCp < checkpoints.length - 1) {
+      _wp.set(nextCp.x, nextCp.y + 3.4, nextCp.z).project(camera);
+      if (_wp.z < 1) {
+        mk.style.display = 'flex';
+        mk.style.left = Math.max(36, Math.min(window.innerWidth - 36, (_wp.x * 0.5 + 0.5) * window.innerWidth)) + 'px';
+        mk.style.top  = Math.max(36, Math.min(window.innerHeight - 36, (-_wp.y * 0.5 + 0.5) * window.innerHeight)) + 'px';
+        document.getElementById('cpDistTxt').textContent = (nextCp.isFinish ? 'ФИНИШ' : `Чекпоинт ${activeCp + 2}`) + ` · ${Math.round(Math.hypot(P.pos.x - nextCp.x, P.pos.z - nextCp.z))} м`;
+      } else mk.style.display = 'none';
+    } else mk.style.display = 'none';
+
+    hudTick += dt;
+    if (hudTick >= 0.08) { hudTick = 0; updateHud(); }
+  }
+
+  renderer.render(scene, camera);
+}
+
+loadLevel(S.curLvl);
+requestAnimationFrame(animate);
+</script>
+<script>
+(function(){
+  if (window.PortalCore) {
+    PortalCore.startPlaytimeTracker('parkour100');
+  }
+})();
+</script>
+  <script src="../../mobile-game-helper.js?v=109"></script>
+</body>
+</html>

@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ARCADE HUB — Игровой портал</title>
+  <link rel="stylesheet" href="style.css?v=109">
+</head>
+<body>
+  <div class="layout">
+
+    <aside class="sidebar">
+      <a class="brand-row" href="index.html">
+        <div class="brand-mark">A</div>
+        <div class="brand-name">ARCADE<span>HUB</span></div>
+      </a>
+
+      <div class="profile-card">
+        <a class="prof-link" href="profile.html" title="Открыть профиль, время в играх и достижения">
+          <div class="prof-head">
+            <div class="prof-user">
+              <div class="prof-avatar" id="profAvatar">Г</div>
+              <div style="min-width:0;">
+                <div class="prof-name" id="profName">Гость</div>
+                <div class="prof-sub" id="profLvl">Уровень 1</div>
+              </div>
+            </div>
+            <span class="prof-rank" id="profRank">Бронза</span>
+          </div>
+          <div class="prof-xp-bar"><div class="prof-xp-fill" id="profXpFill"></div></div>
+          <div class="prof-stats">
+            <span>Жетоны: <b id="profTokens">50</b></span>
+            <span>Серия: <b id="profStreak">1 дн.</b></span>
+          </div>
+          <div class="prof-open-hint">Открыть профиль →</div>
+        </a>
+        <div class="prof-actions">
+          <button class="side-btn accent" id="authActionBtn">Войти / Регистрация</button>
+        </div>
+      </div>
+
+      <h3>Каталог</h3>
+      <nav class="filters">
+        <button class="active" data-filter="all">
+          <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+          Все игры
+        </button>
+        <button data-filter="action">
+          <svg viewBox="0 0 24 24"><path d="M13 4v6l4 2-3 4v4M9 20l2-6-3-3 2-5"/><circle cx="13" cy="3" r="1.5"/></svg>
+          Паркур
+        </button>
+        <button data-filter="sport">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3v18"/></svg>
+          Спорт
+        </button>
+        <button data-filter="racing">
+          <svg viewBox="0 0 24 24"><path d="M5 17h14v-5l-2-5H7L5 12v5z"/><circle cx="7.5" cy="17.5" r="1.5"/><circle cx="16.5" cy="17.5" r="1.5"/></svg>
+          Гонки
+        </button>
+        <button data-filter="cases">
+          <svg viewBox="0 0 24 24"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/></svg>
+          Кейсы
+        </button>
+        <button data-filter="simulator">
+          <svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+          Симуляторы
+        </button>
+        <button data-filter="strategy">
+          <svg viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          Стратегии
+        </button>
+        <button data-filter="clicker">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
+          Кликеры
+        </button>
+        <button data-filter="puzzle">
+          <svg viewBox="0 0 24 24"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4"/></svg>
+          Головоломки
+        </button>
+        <div class="spacer"></div>
+        <button data-filter="favorites" class="fav-filter">
+          <svg viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          Избранное
+        </button>
+      </nav>
+    </aside>
+
+    <div class="content">
+      <!-- Главный баннер «Игра недели» -->
+      <section class="hero-banner" id="heroBanner">
+        <img class="hero-banner-bg" id="heroImg" src="games/racing/icon.png" alt="Игра недели">
+        <div class="hero-banner-content">
+          <span class="hero-kicker">Игра недели</span>
+          <h1 id="heroTitle">APEX HIGHWAY</h1>
+          <p id="heroDesc">Ночные гонки по 4-полосной магистрали: 4 машины, встречная полоса, дождь, свет фар и система прокачки в гараже.</p>
+          <a class="hero-cta" id="heroLink" href="game.html?id=racing&cat=all">Подробнее об игре</a>
+        </div>
+      </section>
+
+      <div class="catalog-head">
+        <h2 id="catHeading">Все игры</h2>
+        <span class="catalog-count" id="catCount"></span>
+      </div>
+
+      <main id="cardsGrid"></main>
+    </div>
+  </div>
+
+  <!-- Превью видео при наведении (только если видео есть) -->
+  <div class="popup" id="popup">
+    <video id="popupVideo" muted loop playsinline></video>
+    <div class="popup-title" id="popupTitle"></div>
+  </div>
+
+  <!-- Модалка Заданий дня -->
+  <div class="modal-bg" id="questsModal">
+    <div class="modal-panel">
+      <div class="modal-head">
+        <h2>Ежедневные задания</h2>
+        <button class="modal-close" id="closeQuestsBtn">✕</button>
+      </div>
+      <div id="questsList"></div>
+    </div>
+  </div>
+
+  <!-- Модалка Регистрации / Входа (Вариант Б — Supabase) -->
+  <div class="modal-bg" id="authModal">
+    <div class="modal-panel">
+      <div class="modal-head">
+        <h2 id="authHeading">Аккаунт игрока</h2>
+        <button class="modal-close" id="closeAuthBtn">✕</button>
+      </div>
+      <div class="auth-tabs">
+        <button class="auth-tab active" id="tabLogin" type="button">Вход</button>
+        <button class="auth-tab" id="tabReg" type="button">Регистрация</button>
+      </div>
+      <form id="authForm">
+        <div class="field" id="nickField" style="display:none;">
+          <label for="authNick">Никнейм</label>
+          <input type="text" id="authNick" placeholder="Например: DriftKing" maxlength="24">
+        </div>
+        <div class="field">
+          <label for="authEmail">Email</label>
+          <input type="email" id="authEmail" placeholder="you@example.com" required>
+        </div>
+        <div class="field">
+          <label for="authPass">Пароль</label>
+          <input type="password" id="authPass" placeholder="Минимум 6 символов" required>
+        </div>
+        <div class="auth-msg" id="authMsg"></div>
+        <button type="submit" class="side-btn accent" style="padding:11px;font-size:13.5px;" id="authSubmitBtn">Войти</button>
+      </form>
+      <div class="cloud-note" id="cloudNote"></div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-config.js?v=109"></script>
+  <script src="portal-core.js?v=109"></script>
+  <script src="games-data.js?v=109"></script>
+  <script src="avatar-builder.js?v=109"></script>
+  <script>
+    const FAV_KEY = 'portal_favorites';
+    const buttons = document.querySelectorAll('.filters button');
+    const mainEl = document.getElementById('cardsGrid');
+    const VALID_FILTERS = ['all', 'exclusive', 'sport', 'clicker', 'puzzle', 'racing', 'strategy', 'simulator', 'cases', 'favorites'];
+    const FILTER_NAMES = {
+      all: 'Все игры', exclusive: 'Эксклюзив', sport: 'Спорт', clicker: 'Кликеры', puzzle: 'Головоломки',
+      racing: 'Гонки', strategy: 'Стратегии', simulator: 'Симуляторы',
+      cases: 'Кейсы', favorites: 'Избранное'
+    };
+
+    function getInitialFilter() {
+      const h = (window.location.hash || '').replace('#', '').trim();
+      return VALID_FILTERS.includes(h) ? h : 'all';
+    }
+    let currentFilter = getInitialFilter();
+
+    function getFavs() {
+      try { return JSON.parse(localStorage.getItem(FAV_KEY)) || []; } catch (e) { return []; }
+    }
+    function saveFavs(list) {
+      try { localStorage.setItem(FAV_KEY, JSON.stringify(list)); } catch (e) {}
+    }
+
+    function openGamePage(gameId) {
+      window.location.href = `game.html?id=${encodeURIComponent(gameId)}&cat=${encodeURIComponent(currentFilter)}`;
+    }
+
+    document.getElementById('heroBanner').addEventListener('click', () => openGamePage('racing'));
+    document.getElementById('heroLink').addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); openGamePage('racing'); });
+
+    function buildCards() {
+      mainEl.innerHTML = '';
+      (window.GAMES_DATA || []).forEach(g => {
+        const isExcl = false;
+        const sec = document.createElement('section');
+        sec.className = 'card';
+        sec.dataset.id = g.id;
+        sec.dataset.category = g.category;
+
+        const videoTag = g.video
+          ? `<video src="${g.video}" muted loop playsinline preload="none"></video>`
+          : '';
+        const exclBadge = '';
+
+        sec.innerHTML = `
+          <div class="thumb" ${g.video ? 'data-preview' : ''}>
+            <img src="${g.icon}" alt="${g.title}">
+            ${videoTag}
+            ${exclBadge}
+            <button class="fav-btn" title="В избранное" aria-label="В избранное">
+              <svg viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+            </button>
+          </div>
+          <div class="card-body">
+            <div class="card-meta">
+              <span class="tag">${g.tag}</span>
+              <span class="card-rating" data-rating-id="${g.id}" style="font-size:11.5px;font-weight:700;color:#8b96ab;">Нет оценок</span>
+            </div>
+            <h2>${g.title}</h2>
+            <p>${g.shortDesc}</p>
+          </div>
+        `;
+
+        sec.addEventListener('click', () => openGamePage(g.id));
+        sec.querySelector('.fav-btn').addEventListener('click', (e) => {
+          e.stopPropagation();
+          let favs = getFavs();
+          if (favs.includes(g.id)) favs = favs.filter(x => x !== g.id);
+          else favs.push(g.id);
+          saveFavs(favs);
+          refreshFavs();
+          if (currentFilter === 'favorites') showCategory('favorites');
+        });
+        mainEl.appendChild(sec);
+      });
+    }
+
+    function refreshFavs() {
+      const favs = getFavs();
+      document.querySelectorAll('.card').forEach(card => {
+        const btn = card.querySelector('.fav-btn');
+        const on = favs.includes(card.dataset.id);
+        btn.classList.toggle('on', on);
+        btn.title = on ? 'Убрать из избранного' : 'В избранное';
+      });
+    }
+
+    function showCategory(filter) {
+      currentFilter = filter;
+      try { history.replaceState(null, '', '#' + filter); } catch (e) {}
+      const favs = getFavs();
+      buttons.forEach(b => b.classList.toggle('active', b.dataset.filter === filter));
+      document.getElementById('catHeading').textContent = FILTER_NAMES[filter] || 'Игры';
+      let shown = 0;
+      document.querySelectorAll('.card').forEach(card => {
+        const show = filter === 'all'
+          ? true
+          : (filter === 'favorites' ? favs.includes(card.dataset.id) : card.dataset.category === filter);
+        card.style.display = show ? 'flex' : 'none';
+        if (show) shown++;
+      });
+      document.getElementById('catCount').textContent = shown + ' игр';
+      let emptyEl = document.getElementById('emptyMsg');
+      if (filter === 'favorites' && favs.length === 0) {
+        if (!emptyEl) {
+          emptyEl = document.createElement('p');
+          emptyEl.id = 'emptyMsg';
+          emptyEl.style.cssText = 'grid-column:1/-1;text-align:center;color:#8b96ab;padding:40px 0;';
+          emptyEl.textContent = 'Список избранного пуст. Нажмите на звезду на любой карточке игры.';
+          mainEl.appendChild(emptyEl);
+        }
+      } else if (emptyEl) {
+        emptyEl.remove();
+      }
+    }
+
+    buttons.forEach(btn => btn.addEventListener('click', () => showCategory(btn.dataset.filter)));
+    window.addEventListener('hashchange', () => {
+      const h = (window.location.hash || '').replace('#', '').trim();
+      if (VALID_FILTERS.includes(h) && h !== currentFilter) showCategory(h);
+    });
+
+    function initPreviewPopup() {
+      const popup = document.getElementById('popup');
+      const popupVideo = document.getElementById('popupVideo');
+      const popupTitle = document.getElementById('popupTitle');
+      let hideTimer = null;
+      document.querySelectorAll('[data-preview]').forEach(thumb => {
+        const video = thumb.querySelector('video');
+        if (!video || !video.getAttribute('src')) return;
+        const card = thumb.closest('.card');
+        const title = card.querySelector('h2') ? card.querySelector('h2').textContent : '';
+        thumb.addEventListener('mouseenter', () => {
+          clearTimeout(hideTimer);
+          const rect = thumb.getBoundingClientRect();
+          popupVideo.src = video.getAttribute('src');
+          popupTitle.textContent = title;
+          let left = rect.right + 14;
+          if (left + 350 > window.innerWidth) left = rect.left - 354;
+          popup.style.left = Math.max(8, left) + 'px';
+          popup.style.top = Math.max(8, rect.top) + 'px';
+          popup.classList.add('show');
+          popupVideo.play().catch(() => {});
+        });
+        thumb.addEventListener('mouseleave', () => {
+          hideTimer = setTimeout(() => {
+            popup.classList.remove('show');
+            popupVideo.pause();
+            popupVideo.removeAttribute('src');
+            popupVideo.load();
+          }, 140);
+        });
+      });
+    }
+
+    // Profile & Cloud Auth
+    function renderProfile() {
+      if (!window.PortalCore) return;
+      const p = PortalCore.load();
+      const rk = PortalCore.getRank(p.level);
+      const need = PortalCore.xpNeeded(p.level);
+      document.getElementById('profName').textContent = p.name;
+      const avBox = document.getElementById('profAvatar');
+      if (avBox) {
+        const cfg = (window.AvatarBuilder && typeof AvatarBuilder.getSavedAvatar === 'function')
+          ? AvatarBuilder.getSavedAvatar()
+          : (p.avatar || null);
+        if (window.AvatarBuilder && typeof AvatarBuilder.renderSkinPortrait === 'function') {
+          AvatarBuilder.renderSkinPortrait(avBox, cfg, 42);
+        } else {
+          avBox.textContent = (p.name || 'Г').charAt(0).toUpperCase();
+        }
+      }
+      document.getElementById('profLvl').textContent = 'Уровень ' + p.level + (p.isGuest ? ' · Гость' : '');
+      const rEl = document.getElementById('profRank');
+      rEl.textContent = rk.name; rEl.style.color = rk.color;
+      document.getElementById('profXpFill').style.width = Math.min(100, (p.xp / need) * 100) + '%';
+      document.getElementById('profTokens').textContent = p.tokens;
+      document.getElementById('profStreak').textContent = (p.streak || 1) + ' дн.';
+      const authBtn = document.getElementById('authActionBtn');
+      if (authBtn) authBtn.style.display = p.isGuest ? 'flex' : 'none';
+    }
+
+    // Daily Quests modal
+    function renderQuestsModal() {
+      const p = PortalCore.load();
+      const list = document.getElementById('questsList');
+      list.innerHTML = '';
+      p.quests.forEach(q => {
+        const pct = Math.min(100, (q.progress / q.target) * 100);
+        const ready = q.progress >= q.target && !q.claimed;
+        const d = document.createElement('div');
+        d.className = 'q-item';
+        d.innerHTML = `
+          <div class="q-top"><span class="q-title">${q.title}</span><span class="q-rew">+${q.xp} XP · +${q.tokens} жетонов</span></div>
+          <div class="q-desc">${q.desc}</div>
+          <div class="q-bar"><div class="q-bar-fill" style="width:${pct}%"></div></div>
+          <div class="q-foot"><span>${q.progress} / ${q.target}</span><button class="q-claim" ${ready ? '' : 'disabled'}>${q.claimed ? 'Получено' : (ready ? 'Забрать' : 'В процессе')}</button></div>
+        `;
+        if (ready) {
+          d.querySelector('.q-claim').onclick = () => { PortalCore.claimQuest(q.id); renderProfile(); renderQuestsModal(); };
+        }
+        list.appendChild(d);
+      });
+    }
+
+
+
+    // Auth Modal
+    let authMode = 'login';
+    function setAuthMode(mode) {
+      authMode = mode;
+      document.getElementById('tabLogin').classList.toggle('active', mode === 'login');
+      document.getElementById('tabReg').classList.toggle('active', mode === 'register');
+      document.getElementById('nickField').style.display = mode === 'register' ? 'block' : 'none';
+      document.getElementById('authSubmitBtn').textContent = mode === 'register' ? 'Создать аккаунт' : 'Войти';
+      document.getElementById('authMsg').textContent = '';
+    }
+    document.getElementById('tabLogin').onclick = () => setAuthMode('login');
+    document.getElementById('tabReg').onclick = () => setAuthMode('register');
+    document.getElementById('authActionBtn').onclick = () => {
+      setAuthMode('login');
+      const cloud = PortalCore.isCloudConfigured();
+      document.getElementById('cloudNote').textContent = cloud
+        ? 'Облачная синхронизация Supabase подключена: аккаунт, рекорды и комментарии сохраняются в облаке.'
+        : 'Для облачной синхронизации всех игроков вставьте URL и anon key в supabase-config.js (сейчас активен локальный режим).';
+      document.getElementById('authModal').classList.add('show');
+    };
+    document.getElementById('closeAuthBtn').onclick = () => document.getElementById('authModal').classList.remove('show');
+    document.getElementById('authModal').addEventListener('click', e => { if (e.target.id === 'authModal') e.target.classList.remove('show'); });
+
+    document.getElementById('authForm').onsubmit = async (e) => {
+      e.preventDefault();
+      const msg = document.getElementById('authMsg');
+      msg.className = 'auth-msg';
+      msg.textContent = 'Подключение...';
+      const email = document.getElementById('authEmail').value;
+      const pass = document.getElementById('authPass').value;
+      const nick = document.getElementById('authNick').value;
+      const res = authMode === 'register'
+        ? await PortalCore.register(email, pass, nick)
+        : await PortalCore.login(email, pass);
+      if (res.error) {
+        msg.textContent = res.error;
+        return;
+      }
+      msg.className = 'auth-msg ok';
+      msg.textContent = res.needConfirm ? 'Проверьте почту для подтверждения аккаунта.' : 'Успешно!';
+      renderProfile();
+      setTimeout(() => { document.getElementById('authModal').classList.remove('show'); }, 600);
+    };
+
+
+
+    buildCards();
+    initPreviewPopup();
+    refreshFavs();
+    showCategory(currentFilter);
+
+    async function loadCardRatings() {
+      if (!window.PortalCore) return;
+      for (const g of (window.GAMES_DATA || [])) {
+        const el = document.querySelector(`[data-rating-id="${g.id}"]`);
+        if (!el) continue;
+        const r = await PortalCore.fetchRating(g.id);
+        if (r && r.count > 0) {
+          el.textContent = `★ ${r.avg.toFixed(1)} (${r.count})`;
+          el.style.color = '#f59e0b';
+        } else {
+          el.textContent = 'Нет оценок';
+          el.style.color = '#64748b';
+        }
+      }
+    }
+
+    renderProfile();
+    PortalCore.initCloudSession().then(() => { renderProfile(); loadCardRatings(); });
+  </script>
+
+  <script>
+    (function syncMainSidebarPortrait() {
+      function run() {
+        const el = document.getElementById('profAvatar');
+        if (el && window.AvatarBuilder && typeof AvatarBuilder.renderSkinPortrait === 'function') {
+          AvatarBuilder.renderSkinPortrait(el, AvatarBuilder.getSavedAvatar(), 42);
+        }
+      }
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', run, { once: true });
+      } else {
+        run();
+      }
+      window.addEventListener('storage', run);
+    })();
+  </script>
+
+</body>
+</html>

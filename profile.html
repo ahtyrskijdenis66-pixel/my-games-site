@@ -1,0 +1,1201 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Профиль и достижения — ARCADE HUB</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .pr-wrap { max-width: 1240px; margin: 0 auto; padding: 24px 24px 72px; }
+    .pr-nav {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 14px; margin-bottom: 22px; padding-bottom: 16px; border-bottom: 1px solid var(--border); flex-wrap: wrap;
+    }
+    .back-btn {
+      display: inline-flex; align-items: center; gap: 8px; padding: 9px 16px;
+      border-radius: 7px; background: var(--surface); border: 1px solid var(--border);
+      color: var(--text); text-decoration: none; font-weight: 700; font-size: 13px; transition: 0.15s;
+    }
+    .back-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .back-btn svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 2.2; }
+
+    .hero-prof {
+      background: var(--surface); border: 1px solid var(--border); border-top: 3px solid var(--accent);
+      border-radius: 12px; padding: 24px; margin-bottom: 24px;
+      display: flex; align-items: center; justify-content: space-between; gap: 24px; flex-wrap: wrap;
+    }
+    .hp-left { display: flex; align-items: center; gap: 18px; }
+    .hp-av {
+      width: 68px; height: 68px; border-radius: 12px; background: var(--surface-2);
+      border: 2px solid var(--accent); display: flex; align-items: center; justify-content: center;
+      font-size: 28px; font-weight: 900; color: var(--accent); flex-shrink: 0;
+    }
+    .hp-name { font-size: 24px; font-weight: 900; color: #fff; }
+    .hp-sub { font-size: 13px; color: var(--muted); margin-top: 3px; }
+    .hp-xp-wrap { width: 240px; max-width: 100%; margin-top: 8px; }
+    .hp-xp-bar { height: 6px; border-radius: 3px; background: #0b0e14; overflow: hidden; }
+    .hp-xp-fill { height: 100%; background: var(--accent); width: 0%; transition: width 0.3s; }
+
+    .hp-stats { display: grid; grid-template-columns: repeat(4, minmax(115px, 1fr)); gap: 12px; }
+    @media (max-width: 720px) { .hp-stats { grid-template-columns: repeat(2, 1fr); width: 100%; } }
+    .st-card {
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px;
+      padding: 12px 14px; text-align: center;
+    }
+    .st-k { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.9px; color: var(--muted); }
+    .st-v { font-size: 20px; font-weight: 900; color: #fff; margin-top: 4px; }
+    .st-v.gold { color: var(--accent); }
+    .st-v.green { color: var(--green); }
+
+    .sec-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
+    .sec-head h2 { font-size: 17px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.8px; color: #fff; }
+
+    /* Per-game playtime & achievement breakdown */
+    .games-stat-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; margin-bottom: 30px;
+    }
+    .gs-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+      padding: 12px; display: flex; gap: 12px; align-items: center; cursor: pointer; transition: 0.15s;
+    }
+    .gs-card:hover { border-color: var(--border-hover); transform: translateY(-2px); }
+    .gs-card.active-game { border-color: var(--accent); background: rgba(245,158,11,0.06); }
+    .gs-card img { width: 84px; height: 52px; border-radius: 6px; object-fit: cover; flex-shrink: 0; }
+    .gs-info { flex: 1; min-width: 0; }
+    .gs-title { font-size: 14px; font-weight: 800; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .gs-meta { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--muted); margin: 4px 0 6px; }
+    .gs-meta b { color: var(--text); }
+    .gs-bar { height: 5px; border-radius: 3px; background: #0b0e14; overflow: hidden; }
+    .gs-fill { height: 100%; background: var(--accent); }
+
+    /* Filters bar */
+    .ach-controls {
+      display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 16px;
+      background: var(--surface); border: 1px solid var(--border); border-radius: 9px; padding: 12px 14px;
+    }
+    .ach-select {
+      background: #0b0e14; border: 1px solid var(--border); color: var(--text);
+      padding: 7px 12px; border-radius: 6px; font-size: 13px; font-weight: 600; outline: none;
+    }
+    .ach-select:focus { border-color: var(--accent); }
+    .pill-row { display: flex; gap: 6px; flex-wrap: wrap; }
+    .pill {
+      padding: 7px 13px; border-radius: 6px; border: 1px solid var(--border);
+      background: var(--surface-2); color: var(--muted); font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .pill.on { background: var(--accent); color: #0b0e14; border-color: var(--accent); }
+
+    /* Achievements grid */
+    .ach-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 12px;
+    }
+
+    .ach-card {
+      background: var(--surface); border: 1px solid var(--border); border-left: 4px solid #334155;
+      border-radius: 9px; padding: 12px 14px; display: flex; gap: 13px; align-items: flex-start;
+      transition: 0.15s;
+    }
+    .ach-icon {
+      width: 60px; height: 60px; border-radius: 8px; flex-shrink: 0; display: block;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.45);
+      transition: filter 0.2s, transform 0.2s;
+    }
+    .ach-card.locked .ach-icon {
+      filter: grayscale(1) brightness(0.55) contrast(1.05);
+      opacity: 0.85;
+    }
+    .ach-card.unlocked:hover .ach-icon {
+      transform: scale(1.05);
+    }
+    .ach-content {
+      flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px;
+    }
+
+    .ach-card.locked { opacity: 0.82; }
+    .ach-card.unlocked.t-bronze   { border-left-color: #cd7f32; background: linear-gradient(135deg, rgba(205,127,50,0.08), var(--surface)); }
+    .ach-card.unlocked.t-silver   { border-left-color: #cbd5e1; background: linear-gradient(135deg, rgba(203,213,225,0.09), var(--surface)); }
+    .ach-card.unlocked.t-gold     { border-left-color: #fbbf24; background: linear-gradient(135deg, rgba(251,191,36,0.10), var(--surface)); }
+    .ach-card.unlocked.t-platinum { border-left-color: #38bdf8; background: linear-gradient(135deg, rgba(56,189,248,0.11), var(--surface)); }
+
+    .ach-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .ach-game { font-size: 10.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.8px; color: var(--muted); }
+    .ach-tier { font-size: 10px; font-weight: 800; text-transform: uppercase; padding: 2px 7px; border-radius: 4px; background: var(--surface-2); border: 1px solid var(--border); }
+    .ach-title { font-size: 15px; font-weight: 800; color: #fff; }
+    .ach-hint {
+      font-size: 12.5px; color: #cbd5e1; line-height: 1.45;
+      background: #0d111a; border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px;
+    }
+    .ach-hint b { color: var(--accent); font-weight: 700; }
+    .ach-done {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      font-size: 12px; color: var(--green); font-weight: 700;
+      background: rgba(34,197,94,0.09); border: 1px solid rgba(34,197,94,0.28); border-radius: 6px; padding: 7px 10px;
+    }
+    .ach-rew { font-size: 11.5px; color: var(--muted); }
+    .ach-rew b { color: var(--accent); }
+
+
+
+    /* Daily Quests modal */
+    .q-modal-bg {
+      position: fixed; inset: 0; background: rgba(6, 9, 15, 0.78);
+      display: none; align-items: center; justify-content: center; z-index: 999; padding: 16px;
+    }
+    .q-modal-bg.show { display: flex; }
+    .q-modal-panel {
+      width: 100%; max-width: 480px; background: var(--surface); border: 1px solid var(--border);
+      border-top: 3px solid var(--accent); border-radius: 12px; padding: 20px;
+    }
+    .q-modal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+    .q-modal-head h3 { margin: 0; font-size: 16px; font-weight: 900; color: #fff; text-transform: uppercase; }
+    .q-close {
+      background: var(--surface-2); border: 1px solid var(--border); color: var(--muted);
+      width: 30px; height: 30px; border-radius: 6px; cursor: pointer; font-size: 16px;
+    }
+    .q-list { display: flex; flex-direction: column; gap: 10px; }
+    .q-item {
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 9px; padding: 12px;
+    }
+    .q-top { display: flex; justify-content: space-between; gap: 8px; font-size: 13.5px; font-weight: 800; color: #fff; }
+    .q-rew { color: var(--accent); font-size: 12px; white-space: nowrap; }
+    .q-desc { font-size: 12px; color: var(--muted); margin: 4px 0 8px; }
+    .q-bar { height: 6px; background: #0b0e14; border-radius: 3px; overflow: hidden; margin-bottom: 8px; }
+    .q-bar-fill { height: 100%; background: var(--accent); }
+    .q-foot { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--muted); }
+    .q-claim {
+      padding: 5px 12px; border-radius: 6px; border: none; font-size: 12px; font-weight: 800;
+      background: var(--accent); color: #090d14; cursor: pointer;
+    }
+    .q-claim:disabled { background: #1e293b; color: #64748b; cursor: default; }
+
+    /* Gear settings button & dropdown */
+    .gear-wrap { position: relative; display: inline-flex; align-items: center; z-index: 200; }
+    .gear-btn {
+      width: 42px; height: 42px; border-radius: 50%;
+      background: var(--surface); border: 1px solid var(--border-hover);
+      color: var(--text); display: inline-flex; align-items: center; justify-content: center;
+      cursor: pointer; pointer-events: auto; position: relative; z-index: 201;
+      transition: border-color 0.18s, color 0.18s, transform 0.25s, background 0.18s;
+    }
+    .gear-btn:hover, .gear-btn.open {
+      border-color: var(--accent); color: var(--accent); background: var(--surface-2);
+    }
+    .gear-btn.open svg { transform: rotate(60deg); }
+    .gear-btn svg {
+      width: 20px; height: 20px; stroke: currentColor; fill: none;
+      stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+      pointer-events: none;
+      transition: transform 0.25s ease;
+    }
+    .gear-menu {
+      position: absolute; top: calc(100% + 10px); right: 0; width: 255px;
+      background: var(--surface); border: 1px solid var(--border);
+      border-top: 3px solid var(--accent); border-radius: 12px;
+      padding: 8px; box-shadow: 0 18px 42px rgba(0, 0, 0, 0.55);
+      display: none; flex-direction: column; gap: 4px; z-index: 950;
+    }
+    .gear-menu.show { display: flex; }
+    .gear-menu-head {
+      font-size: 10.5px; font-weight: 800; text-transform: uppercase;
+      letter-spacing: 0.9px; color: var(--muted); padding: 4px 10px 6px;
+    }
+    .gear-item {
+      display: flex; align-items: center; gap: 10px; width: 100%;
+      padding: 9px 10px; border-radius: 8px; border: 1px solid transparent;
+      background: transparent; color: var(--text); text-decoration: none;
+      font-size: 13.5px; font-weight: 700; cursor: pointer; text-align: left;
+      transition: background 0.15s, border-color 0.15s, color 0.15s;
+    }
+    .gear-item:hover {
+      background: var(--surface-2); border-color: var(--border); color: #fff;
+    }
+    .gear-item .gi-ico { font-size: 15px; width: 20px; text-align: center; flex-shrink: 0; }
+    .gear-item .gi-txt { flex: 1; }
+    .gear-item .gi-badge {
+      font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 999px;
+      background: rgba(245, 158, 11, 0.16); color: var(--accent);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+    }
+    .gear-item .gi-arr { font-size: 12px; color: var(--muted); font-weight: 800; }
+    .gear-sep { height: 1px; background: var(--border); margin: 4px 6px; }
+    .gear-item.danger { color: #fca5a5; }
+    .gear-item.danger:hover {
+      background: rgba(239, 68, 68, 0.12); border-color: rgba(239, 68, 68, 0.35); color: #fecaca;
+    }
+
+    /* Setup guide modal */
+    .setup-steps { display: flex; flex-direction: column; gap: 10px; }
+    .setup-step {
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 9px; padding: 11px 13px;
+    }
+    .setup-step-t { font-size: 13px; font-weight: 800; color: var(--accent); margin-bottom: 4px; }
+    .setup-step-d { font-size: 12.5px; color: #cbd5e1; line-height: 1.5; }
+    .setup-step code {
+      background: #0b0e14; border: 1px solid var(--border); border-radius: 4px;
+      padding: 1px 5px; font-size: 11.5px; color: #fde68a;
+    }
+  
+    /* Friends section */
+    .friends-sec {
+      margin: 22px 0 28px;
+      padding: 18px 20px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+    }
+    .friends-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .friends-head h2 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 800;
+    }
+    .friends-search {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .friends-search input {
+      flex: 1;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 14px;
+      outline: none;
+    }
+    .friends-search input:focus { border-color: var(--accent); }
+    .f-btn {
+      padding: 9px 14px;
+      border-radius: 8px;
+      border: none;
+      background: var(--accent);
+      color: #0b0e14;
+      font-weight: 800;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .f-btn:hover { background: var(--accent-hover); }
+    .f-btn.sec {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .f-btn.danger {
+      background: rgba(239,68,68,0.16);
+      color: #f87171;
+      border: 1px solid rgba(239,68,68,0.35);
+    }
+    .f-msg {
+      font-size: 13px;
+      margin-bottom: 10px;
+      min-height: 18px;
+      color: var(--muted);
+    }
+    .f-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .f-sub {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin: 12px 0 6px;
+      font-weight: 700;
+    }
+    .f-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+    .f-info {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .f-av {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      background: rgba(245,158,11,0.16);
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+    .f-name {
+      font-weight: 700;
+      font-size: 14px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .f-meta { font-size: 12px; color: var(--muted); }
+    .f-acts { display: flex; gap: 6px; flex-shrink: 0; }
+
+  </style>
+</head>
+<body>
+  <div class="pr-wrap">
+    <div class="pr-nav">
+      <a class="back-btn" href="index.html">
+        <svg viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>Назад в каталог
+      </a>
+      <div class="gear-wrap" id="gearWrap">
+        <button class="gear-btn" id="gearBtn" type="button" title="Настройки" aria-label="Настройки">
+          <svg viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="3.2"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+          </svg>
+        </button>
+        <div class="gear-menu" id="gearMenu">
+          <div class="gear-menu-head">Настройки</div>
+          <button class="gear-item" id="openQuestsBtn" type="button">
+            <span class="gi-ico">📋</span>
+            <span class="gi-txt">Задания дня</span>
+            <span class="gi-badge" id="qReadyCnt">0/3</span>
+          </button>
+          <a class="gear-item" href="skin.html">
+            <span class="gi-ico">👕</span>
+            <span class="gi-txt">Скины</span>
+            <span class="gi-arr">→</span>
+          </a>
+          <button class="gear-item" id="openSetupBtn" type="button">
+            <span class="gi-ico">🛠️</span>
+            <span class="gi-txt">Настройки сайта</span>
+            <span class="gi-arr">?</span>
+          </button>
+          <div class="gear-sep" id="logoutSep" style="display:none;"></div>
+          <button class="gear-item danger" id="logoutBtn" type="button" style="display:none;">
+            <span class="gi-ico">🚪</span>
+            <span class="gi-txt">Выйти из аккаунта</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Шапка профиля -->
+    <section class="hero-prof">
+      <div class="hp-left">
+        <div class="hp-av" id="prAvatar">Г</div>
+        <div>
+          <div class="hp-name" id="prName">Гость</div>
+          <div class="hp-sub" id="prRankLine">Уровень 1 · Бронза</div>
+          <div class="hp-xp-wrap">
+            <div class="hp-xp-bar"><div class="hp-xp-fill" id="prXpFill"></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="hp-stats">
+        <div class="st-card">
+          <div class="st-k">Общее время</div>
+          <div class="st-v gold" id="prTotalTime">0 мин</div>
+        </div>
+        <div class="st-card">
+          <div class="st-k">Достижения</div>
+          <div class="st-v green" id="prAchCount">0 / 180</div>
+        </div>
+        <div class="st-card">
+          <div class="st-k">Жетоны</div>
+          <div class="st-v" id="prTokens">50</div>
+        </div>
+        <div class="st-card">
+          <div class="st-k">Серия дней</div>
+          <div class="st-v" id="prStreak">1 дн.</div>
+        </div>
+      </div>
+    </section>
+
+    
+    <!-- Система друзей -->
+    <section class="friends-sec" id="friendsSection">
+      <div class="friends-head">
+        <h2>👥 Друзья <span id="friendsCount" style="color:var(--accent);font-size:15px;">(0)</span></h2>
+        <button class="f-btn sec" id="friendsRefreshBtn" type="button">Обновить</button>
+      </div>
+      <div class="friends-search">
+        <input id="friendSearchInput" type="text" placeholder="Поиск игрока по нику...">
+        <button class="f-btn" id="friendSearchBtn" type="button">Найти</button>
+        <button class="f-btn sec" id="friendShowAllBtn" type="button">Все игроки</button>
+      </div>
+      <div class="f-msg" id="friendMsg"></div>
+      <div id="friendSearchResults" class="f-list"></div>
+      <div id="friendIncomingWrap" style="display:none;">
+        <div class="f-sub">Входящие заявки</div>
+        <div id="friendIncomingList" class="f-list"></div>
+      </div>
+      <div class="f-sub">Мои друзья</div>
+      <div id="friendAcceptedList" class="f-list">
+        <div style="font-size:13px;color:var(--muted);">Загрузка списка друзей...</div>
+      </div>
+    </section>
+
+    <!-- Время и прогресс по каждой игре -->
+    <div class="sec-head">
+      <h2>Время и прогресс по играм</h2>
+      <span style="font-size:12px;color:var(--muted);">Нажмите на игру, чтобы отфильтровать её достижения ниже</span>
+    </div>
+    <div class="games-stat-grid" id="gamesStatGrid"></div>
+
+    <!-- Витрина всех 160 достижений -->
+    <div class="sec-head">
+      <h2>Все достижения (<span id="shownAchCnt">161</span>)</h2>
+    </div>
+    <div class="ach-controls">
+      <select class="ach-select" id="gameFilter">
+        <option value="all">Все игры (161)</option>
+      </select>
+      <div class="pill-row" id="statusPills">
+        <button class="pill on" data-st="all">Все</button>
+        <button class="pill" data-st="unlocked">Открытые</button>
+        <button class="pill" data-st="locked">Закрытые</button>
+      </div>
+      <div class="pill-row" id="tierPills">
+        <button class="pill on" data-tr="all">Любая сложность</button>
+        <button class="pill" data-tr="bronze">Лёгкие</button>
+        <button class="pill" data-tr="silver">Средние</button>
+        <button class="pill" data-tr="gold">Сложные</button>
+        <button class="pill" data-tr="platinum">Ультра</button>
+      </div>
+    </div>
+
+    <div class="ach-grid" id="achGrid"></div>
+  </div>
+
+
+  
+  <div class="q-modal-bg" id="setupModal">
+    <div class="q-modal-panel" style="max-width:540px;">
+      <div class="q-modal-head">
+        <h3>Настройки сайта</h3>
+        <button class="q-close" id="closeSetupBtn" type="button">✕</button>
+      </div>
+      <div class="setup-steps" id="siteSettingsPanel">
+        <div class="setup-step">
+          <div class="setup-step-t">Цветовая гамма и оттенки</div>
+          <div class="setup-step-d" style="margin-bottom:10px;">Выбери готовый оттенок оформления или задай свой цвет акцента:</div>
+          <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:12px;">
+            <button type="button" class="theme-swatch" data-theme-val="amber" style="padding:8px 4px;border-radius:8px;border:1px solid var(--border);background:#181f2c;color:#fbbf24;font-size:11px;font-weight:800;cursor:pointer;">Янтарь</button>
+            <button type="button" class="theme-swatch" data-theme-val="cyber" style="padding:8px 4px;border-radius:8px;border:1px solid var(--border);background:#0e1626;color:#38bdf8;font-size:11px;font-weight:800;cursor:pointer;">Неон-синий</button>
+            <button type="button" class="theme-swatch" data-theme-val="neon" style="padding:8px 4px;border-radius:8px;border:1px solid var(--border);background:#160f24;color:#c084fc;font-size:11px;font-weight:800;cursor:pointer;">Фиолет</button>
+            <button type="button" class="theme-swatch" data-theme-val="emerald" style="padding:8px 4px;border-radius:8px;border:1px solid var(--border);background:#0d1f18;color:#34d399;font-size:11px;font-weight:800;cursor:pointer;">Изумруд</button>
+            <button type="button" class="theme-swatch" data-theme-val="crimson" style="padding:8px 4px;border-radius:8px;border:1px solid var(--border);background:#200d12;color:#fb7185;font-size:11px;font-weight:800;cursor:pointer;">Рубин</button>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+            <span style="font-size:12.5px;color:#e2e8f0;font-weight:700;">Свой цвет акцента</span>
+            <input type="color" id="customAccentPicker" value="#f59e0b" style="width:44px;height:30px;border:1px solid var(--border);border-radius:6px;background:transparent;cursor:pointer;">
+          </div>
+        </div>
+        <div class="setup-step" style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
+          <div>
+            <div class="setup-step-t" style="margin-bottom:2px;">Компактная сетка</div>
+            <div class="setup-step-d">Меньше отступов между карточками и блоками</div>
+          </div>
+          <input type="checkbox" id="compactUiToggle" style="width:18px;height:18px;accent-color:var(--accent);cursor:pointer;">
+        </div>
+        <div style="display:flex;justify-content:flex-end;">
+          <button type="button" id="resetThemeBtn" style="background:var(--surface-2);border:1px solid var(--border);color:var(--muted);border-radius:7px;padding:6px 12px;font-size:12px;font-weight:700;cursor:pointer;">Сбросить оттенки</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="q-modal-bg" id="questsModal">
+    <div class="q-modal-panel">
+      <div class="q-modal-head">
+        <h3>Задания дня</h3>
+        <button class="q-close" id="closeQuestsBtn" type="button">✕</button>
+      </div>
+      <div class="q-list" id="questsList"></div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-config.js?v=109"></script>
+  <script src="achievements-data.js"></script>
+  <script src="portal-core.js?v=109"></script>
+  <script src="games-data.js"></script>
+  <script>
+    let filterGame = 'all';
+    let filterStatus = 'all';
+    let filterTier = 'all';
+
+    const GAMES = window.GAMES_DATA || [];
+    const ACHS = window.ACHIEVEMENTS_DATA || [];
+    const GAME_MAP = {};
+    GAMES.forEach(g => GAME_MAP[g.id] = g);
+
+    // Populate game filter select
+    const gSel = document.getElementById('gameFilter');
+    GAMES.forEach(g => {
+      const o = document.createElement('option');
+      o.value = g.id;
+      const cnt = ACHS.filter(a => a.game === g.id).length; o.textContent = g.title + ' (' + cnt + ')';
+      gSel.appendChild(o);
+    });
+    gSel.onchange = () => { filterGame = gSel.value; renderAll(); };
+
+    document.querySelectorAll('#statusPills .pill').forEach(b => {
+      b.onclick = () => {
+        filterStatus = b.dataset.st;
+        document.querySelectorAll('#statusPills .pill').forEach(x => x.classList.toggle('on', x === b));
+        renderAchievements();
+      };
+    });
+    document.querySelectorAll('#tierPills .pill').forEach(b => {
+      b.onclick = () => {
+        filterTier = b.dataset.tr;
+        document.querySelectorAll('#tierPills .pill').forEach(x => x.classList.toggle('on', x === b));
+        renderAchievements();
+      };
+    });
+
+    function renderAll() {
+      const p = PortalCore.load();
+      const rk = PortalCore.getRank(p.level);
+      const need = PortalCore.xpNeeded(p.level);
+      const unlocked = PortalCore.getUnlockedAchievements();
+      const totalUnlocked = ACHS.filter(a => !!unlocked[a.id]).length;
+
+      const _avEl = document.getElementById('prAvatar');
+      if (_avEl && !_avEl.querySelector('canvas') && !_avEl.querySelector('img') && !_avEl.querySelector('svg')) {
+        if (window.AvatarBuilder && typeof AvatarBuilder.renderSkinPortrait === 'function') {
+          AvatarBuilder.renderSkinPortrait(_avEl, AvatarBuilder.getSavedAvatar(), 72);
+        } else {
+          _avEl.textContent = (p.name || 'Г').charAt(0).toUpperCase();
+        }
+      }
+      document.getElementById('prName').textContent = p.name;
+      document.getElementById('prRankLine').innerHTML = `Уровень ${p.level} · <b style="color:${rk.color}">${rk.name}</b> · ${p.xp} / ${need} XP`;
+      document.getElementById('prXpFill').style.width = Math.min(100, (p.xp / need) * 100) + '%';
+      document.getElementById('prTotalTime').textContent = PortalCore.formatPlaytime(PortalCore.getTotalPlaytime());
+      document.getElementById('prAchCount').textContent = `${totalUnlocked} / ${ACHS.length}`;
+      document.getElementById('prTokens').textContent = p.tokens;
+      document.getElementById('prStreak').textContent = (p.streak || 1) + ' дн.';
+      const qList = Array.isArray(p.quests) ? p.quests : [];
+      const qDone = qList.filter(q => q.claimed || q.progress >= q.target).length;
+      const qCntEl = document.getElementById('qReadyCnt');
+      if (qCntEl) qCntEl.textContent = qDone + '/' + qList.length;
+      const outBtn = document.getElementById('logoutBtn');
+      const outSep = document.getElementById('logoutSep');
+      if (outBtn) outBtn.style.display = p.isGuest ? 'none' : 'flex';
+      if (outSep) outSep.style.display = p.isGuest ? 'none' : 'block';
+
+      // Per-game cards
+      const gGrid = document.getElementById('gamesStatGrid');
+      gGrid.innerHTML = '';
+      GAMES.forEach(g => {
+        const gAchs = ACHS.filter(a => a.game === g.id);
+        const gDone = gAchs.filter(a => !!unlocked[a.id]).length;
+        const sec = PortalCore.getPlaytime(g.id);
+        const pct = gAchs.length ? Math.round((gDone / gAchs.length) * 100) : 0;
+
+        const d = document.createElement('div');
+        d.className = 'gs-card' + (filterGame === g.id ? ' active-game' : '');
+        d.innerHTML = `
+          <img src="${g.icon}" alt="${g.title}">
+          <div class="gs-info">
+            <div class="gs-title">${g.title}</div>
+            <div class="gs-meta">
+              <span>Время: <b>${PortalCore.formatPlaytime(sec)}</b></span>
+              <span>Ачивки: <b>${gDone}/${gAchs.length}</b></span>
+            </div>
+            <div class="gs-bar"><div class="gs-fill" style="width:${pct}%"></div></div>
+          </div>
+        `;
+        d.onclick = () => {
+          filterGame = (filterGame === g.id) ? 'all' : g.id;
+          gSel.value = filterGame;
+          renderAll();
+        };
+        gGrid.appendChild(d);
+      });
+
+      renderAchievements();
+    }
+
+    function renderQuestsModal() {
+      const p = PortalCore.load();
+      const list = document.getElementById('questsList');
+      if (!list) return;
+      list.innerHTML = '';
+      (p.quests || []).forEach(q => {
+        const pct = Math.min(100, (q.progress / q.target) * 100);
+        const ready = q.progress >= q.target && !q.claimed;
+        const d = document.createElement('div');
+        d.className = 'q-item';
+        d.innerHTML = `
+          <div class="q-top"><span class="q-title">${q.title}</span><span class="q-rew">+${q.xp} XP · +${q.tokens} жетонов</span></div>
+          <div class="q-desc">${q.desc}</div>
+          <div class="q-bar"><div class="q-bar-fill" style="width:${pct}%"></div></div>
+          <div class="q-foot"><span>${q.progress} / ${q.target}</span><button class="q-claim" ${ready ? '' : 'disabled'}>${q.claimed ? 'Получено' : (ready ? 'Забрать' : 'В процессе')}</button></div>
+        `;
+        if (ready) {
+          d.querySelector('.q-claim').onclick = () => { PortalCore.claimQuest(q.id); renderAll(); renderQuestsModal(); };
+        }
+        list.appendChild(d);
+      });
+    }
+
+    const openQBtn = document.getElementById('openQuestsBtn');
+    
+    const gearBtn = document.getElementById('gearBtn');
+    const gearMenu = document.getElementById('gearMenu');
+    function closeGearMenu() {
+      if (gearMenu) gearMenu.classList.remove('show');
+      if (gearBtn) gearBtn.classList.remove('open');
+    }
+    if (gearBtn && gearMenu) {
+      gearBtn.onclick = (e) => {
+        e.stopPropagation();
+        const isOpen = gearMenu.classList.toggle('show');
+        gearBtn.classList.toggle('open', isOpen);
+      };
+      document.addEventListener('click', (e) => {
+        if (!e.target.closest('#gearWrap')) closeGearMenu();
+      });
+    }
+
+    const openSetupBtn = document.getElementById('openSetupBtn');
+    const closeSetupBtn = document.getElementById('closeSetupBtn');
+    const setupModal = document.getElementById('setupModal');
+    if (openSetupBtn && setupModal) {
+      openSetupBtn.onclick = () => { closeGearMenu(); setupModal.classList.add('show'); };
+    }
+    if (closeSetupBtn && setupModal) {
+      closeSetupBtn.onclick = () => setupModal.classList.remove('show');
+    }
+    if (setupModal) {
+      setupModal.addEventListener('click', e => { if (e.target.id === 'setupModal') e.target.classList.remove('show'); });
+    }
+
+    if (openQBtn) openQBtn.onclick = () => { closeGearMenu(); renderQuestsModal(); document.getElementById('questsModal').classList.add('show'); };
+    const closeQBtn = document.getElementById('closeQuestsBtn');
+    if (closeQBtn) closeQBtn.onclick = () => document.getElementById('questsModal').classList.remove('show');
+    const qModal = document.getElementById('questsModal');
+    if (qModal) qModal.addEventListener('click', e => { if (e.target.id === 'questsModal') e.target.classList.remove('show'); });
+
+    const outBtn = document.getElementById('logoutBtn');
+    if (outBtn) {
+      outBtn.onclick = async () => {
+        closeGearMenu();
+        await PortalCore.logout();
+        renderAll();
+      };
+    }
+
+
+
+    function renderAchievements() {
+      const unlocked = PortalCore.getUnlockedAchievements();
+      const filtered = ACHS.filter(a => {
+        if (filterGame !== 'all' && a.game !== filterGame) return false;
+        const isDone = !!unlocked[a.id];
+        if (filterStatus === 'unlocked' && !isDone) return false;
+        if (filterStatus === 'locked' && isDone) return false;
+        if (filterTier !== 'all' && a.tier !== filterTier) return false;
+        return true;
+      });
+
+      document.getElementById('shownAchCnt').textContent = filtered.length;
+      const grid = document.getElementById('achGrid');
+      if (!filtered.length) {
+        grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;color:var(--muted);padding:32px;background:var(--surface);border:1px dashed var(--border);border-radius:10px;">По выбранному фильтру достижений нет.</div>';
+        return;
+      }
+
+      grid.innerHTML = filtered.map(a => {
+        const date = unlocked[a.id];
+        const isDone = !!date;
+        const tm = PortalCore.TIER_META[a.tier] || PortalCore.TIER_META.bronze;
+        const gTitle = GAME_MAP[a.game] ? GAME_MAP[a.game].title : a.game;
+
+        // Подсказка "Как получить" показывается ТОЛЬКО пока достижение не получено!
+        const bodyHtml = isDone
+          ? `<div class="ach-done"><span>✓ Получено · ${date}</span><span>+${a.xp} XP · +${a.tokens} жет.</span></div>`
+          : `<div class="ach-hint"><b>Как получить:</b> ${a.hint}</div><div class="ach-rew">Награда: <b>+${a.xp} XP</b> · +${a.tokens} жетонов</div>`;
+
+        const iconUrl = PortalCore.getAchievementIconUrl(a);
+        return `
+          <div class="ach-card ${isDone ? 'unlocked' : 'locked'} t-${a.tier}">
+            <img class="ach-icon" src="${iconUrl}" alt="${a.title}" loading="lazy">
+            <div class="ach-content">
+              <div class="ach-top">
+                <span class="ach-game">${gTitle}</span>
+                <span class="ach-tier" style="color:${tm.color};">${tm.label}</span>
+              </div>
+              <div class="ach-title">${a.title}</div>
+              ${bodyHtml}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+
+
+    renderAll();
+    PortalCore.initCloudSession().then(() => renderAll());
+  </script>
+
+  <script src="https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.min.js"></script>
+  <script src="avatar-builder.js?v=109"></script>
+  <script>
+    (function initProfile3DAvatar() {
+      const box = document.getElementById('prAvatar');
+      if (!box || !window.THREE || !window.AvatarBuilder) return;
+      box.style.overflow = 'hidden';
+      box.style.padding = '0';
+      box.style.position = 'relative';
+      box.style.background = 'radial-gradient(circle at 50% 35%, #24344d, #0f172a)';
+      box.innerHTML = '';
+
+      const cv = document.createElement('canvas');
+      cv.width = 160; cv.height = 160;
+      cv.style.width = '100%'; cv.style.height = '100%'; cv.style.display = 'block';
+      box.appendChild(cv);
+
+      const sc = new THREE.Scene();
+      const cam = new THREE.PerspectiveCamera(34, 1, 0.1, 20);
+      cam.position.set(0, 1.62, 0.92);
+      cam.lookAt(0, 1.56, 0);
+
+      const ren = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true });
+      ren.setSize(160, 160, false);
+      ren.toneMapping = THREE.ACESFilmicToneMapping;
+      ren.toneMappingExposure = 1.15;
+
+      sc.add(new THREE.HemisphereLight(0xf0f8ff, 0x1e293b, 1.0));
+      const dl = new THREE.DirectionalLight(0xfff4e0, 1.35);
+      dl.position.set(1.5, 2.5, 2.5); sc.add(dl);
+
+      const av = AvatarBuilder.buildCharacter(THREE);
+      sc.add(av.group);
+
+      let t = 0;
+      function loop() {
+        requestAnimationFrame(loop);
+        t += 0.016;
+        av.group.rotation.y = Math.sin(t * 0.7) * 0.28;
+        ren.render(sc, cam);
+      }
+      loop();
+    })();
+  </script>
+
+  
+
+    (function initSiteSettingsControls() {
+      if (!window.PortalCore || !PortalCore.getSiteSettings) return;
+      const swatches = document.querySelectorAll('.theme-swatch');
+      const picker = document.getElementById('customAccentPicker');
+      const compactToggle = document.getElementById('compactUiToggle');
+      const resetBtn = document.getElementById('resetThemeBtn');
+
+      function syncControls() {
+        const s = PortalCore.getSiteSettings();
+        swatches.forEach(btn => {
+          const active = btn.dataset.themeVal === s.theme && !s.accentColor;
+          btn.style.borderColor = active ? 'var(--accent)' : 'var(--border)';
+          btn.style.boxShadow = active ? '0 0 0 1px var(--accent)' : 'none';
+        });
+        if (picker) {
+          const mapHex = { amber: '#f59e0b', cyber: '#38bdf8', neon: '#c084fc', emerald: '#10b981', crimson: '#f43f5e' };
+          picker.value = s.accentColor || mapHex[s.theme] || '#f59e0b';
+        }
+        if (compactToggle) compactToggle.checked = !!s.compact;
+      }
+
+      swatches.forEach(btn => {
+        btn.addEventListener('click', () => {
+          PortalCore.saveSiteSettings({ theme: btn.dataset.themeVal, accentColor: '' });
+          syncControls();
+        });
+      });
+
+      if (picker) {
+        picker.addEventListener('input', () => {
+          PortalCore.saveSiteSettings({ accentColor: picker.value });
+          syncControls();
+        });
+      }
+
+      if (compactToggle) {
+        compactToggle.addEventListener('change', () => {
+          PortalCore.saveSiteSettings({ compact: compactToggle.checked });
+        });
+      }
+
+      if (resetBtn) {
+        resetBtn.addEventListener('click', () => {
+          PortalCore.saveSiteSettings({ theme: 'amber', accentColor: '', compact: false });
+          syncControls();
+        });
+      }
+
+      syncControls();
+    })();
+
+
+  <script>
+    (function initSiteSettingsOnly() {
+      function run() {
+        const KEY = 'portal_site_settings_v1';
+        const HEX = { amber: '#f59e0b', cyber: '#38bdf8', neon: '#c084fc', emerald: '#10b981', crimson: '#f43f5e' };
+
+        function readSettings() {
+          if (window.PortalCore && typeof PortalCore.getSiteSettings === 'function') {
+            return PortalCore.getSiteSettings();
+          }
+          try {
+            return Object.assign({ theme: 'amber', accentColor: '', compact: false }, JSON.parse(localStorage.getItem(KEY) || '{}'));
+          } catch (_) {
+            return { theme: 'amber', accentColor: '', compact: false };
+          }
+        }
+
+        function writeSettings(patch) {
+          const next = Object.assign({}, readSettings(), patch || {});
+          if (window.PortalCore && typeof PortalCore.saveSiteSettings === 'function') {
+            return PortalCore.saveSiteSettings(patch);
+          }
+          try { localStorage.setItem(KEY, JSON.stringify(next)); } catch (_) {}
+          document.body.setAttribute('data-theme', next.theme || 'amber');
+          if (next.accentColor && /^#[0-9a-fA-F]{6}$/.test(next.accentColor)) {
+            document.body.style.setProperty('--accent', next.accentColor);
+            document.body.style.setProperty('--accent-hover', next.accentColor);
+          } else {
+            document.body.style.removeProperty('--accent');
+            document.body.style.removeProperty('--accent-hover');
+          }
+          document.body.classList.toggle('compact-ui', !!next.compact);
+          return next;
+        }
+
+        const swatches = document.querySelectorAll('.theme-swatch');
+        const picker = document.getElementById('customAccentPicker');
+        const compactToggle = document.getElementById('compactUiToggle');
+        const resetBtn = document.getElementById('resetThemeBtn');
+
+        function syncUI() {
+          const s = readSettings();
+          swatches.forEach(function(btn) {
+            const active = btn.dataset.themeVal === s.theme && !s.accentColor;
+            btn.style.borderColor = active ? 'var(--accent)' : 'var(--border)';
+            btn.style.boxShadow = active ? '0 0 0 1px var(--accent)' : 'none';
+          });
+          if (picker) picker.value = s.accentColor || HEX[s.theme] || '#f59e0b';
+          if (compactToggle) compactToggle.checked = !!s.compact;
+        }
+
+        swatches.forEach(function(btn) {
+          btn.onclick = function() {
+            writeSettings({ theme: btn.dataset.themeVal, accentColor: '' });
+            syncUI();
+          };
+        });
+        if (picker) {
+          picker.oninput = function() {
+            writeSettings({ accentColor: picker.value });
+            syncUI();
+          };
+        }
+        if (compactToggle) {
+          compactToggle.onchange = function() {
+            writeSettings({ compact: compactToggle.checked });
+          };
+        }
+        if (resetBtn) {
+          resetBtn.onclick = function() {
+            writeSettings({ theme: 'amber', accentColor: '', compact: false });
+            syncUI();
+          };
+        }
+        syncUI();
+      }
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', run, { once: true });
+      } else {
+        run();
+      }
+    })();
+  </script>
+
+
+  <script>
+    (function initFriendsUI() {
+      function esc(s) {
+        return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+      }
+
+      async function renderFriends() {
+        const listEl = document.getElementById('friendAcceptedList');
+        const incWrap = document.getElementById('friendIncomingWrap');
+        const incEl = document.getElementById('friendIncomingList');
+        const cntEl = document.getElementById('friendsCount');
+        if (!listEl || !window.PortalCore || !window.PortalFriends) return;
+
+        const p = PortalCore.load();
+        if (p.isGuest || !p.uid) {
+          if (cntEl) cntEl.textContent = '(0)';
+          if (incWrap) incWrap.style.display = 'none';
+          listEl.innerHTML = '<div style="font-size:13px;color:var(--muted);">Войдите в аккаунт на главной странице, чтобы добавлять друзей и принимать заявки.</div>';
+          return;
+        }
+
+        const data = await PortalFriends.getAll();
+        if (cntEl) cntEl.textContent = `(${data.friends.length})`;
+
+        if (incWrap && incEl) {
+          if (data.incoming.length > 0) {
+            incWrap.style.display = 'block';
+            incEl.innerHTML = data.incoming.map(r => `
+              <div class="f-row">
+                <div class="f-info">
+                  <div class="f-av">${esc((r.name || 'И').charAt(0).toUpperCase())}</div>
+                  <div>
+                    <div class="f-name">${esc(r.name)}</div>
+                    <div class="f-meta">Хочет добавить вас в друзья</div>
+                  </div>
+                </div>
+                <div class="f-acts">
+                  <button class="f-btn" type="button" data-accept="${esc(r.friendshipId)}">Принять</button>
+                  <button class="f-btn danger" type="button" data-decline="${esc(r.friendshipId)}">Отклонить</button>
+                </div>
+              </div>
+            `).join('');
+            incEl.querySelectorAll('[data-accept]').forEach(btn => {
+              btn.onclick = async () => {
+                await PortalFriends.respond(btn.dataset.accept, true);
+                renderFriends();
+              };
+            });
+            incEl.querySelectorAll('[data-decline]').forEach(btn => {
+              btn.onclick = async () => {
+                await PortalFriends.respond(btn.dataset.decline, false);
+                renderFriends();
+              };
+            });
+          } else {
+            incWrap.style.display = 'none';
+            incEl.innerHTML = '';
+          }
+        }
+
+        if (data.friends.length === 0) {
+          listEl.innerHTML = '<div style="font-size:13px;color:var(--muted);">Пока нет друзей. Найдите игрока по нику выше!</div>';
+        } else {
+          listEl.innerHTML = data.friends.map(f => `
+            <div class="f-row">
+              <div class="f-info">
+                <div class="f-av">${esc((f.name || 'И').charAt(0).toUpperCase())}</div>
+                <div>
+                  <div class="f-name">${esc(f.name)}</div>
+                  <div class="f-meta">В друзьях</div>
+                </div>
+              </div>
+              <div class="f-acts">
+                <button class="f-btn" type="button" data-play-id="${esc(f.id)}" data-play-friend="${esc(f.name)}">🎮 Играть</button>
+                <button class="f-btn danger" type="button" data-remove="${esc(f.friendshipId)}">Удалить</button>
+              </div>
+            </div>
+          `).join('');
+          listEl.querySelectorAll('[data-play-friend]').forEach(btn => {
+            btn.onclick = () => {
+              const modal = document.getElementById('inviteGameModal');
+              const lbl = document.getElementById('inviteTargetLabel');
+              const st = document.getElementById('inviteSendStatus');
+              if (!modal) return;
+              window.__pendingInviteTarget = { id: btn.dataset.playId, name: btn.dataset.playFriend };
+              if (lbl) lbl.innerHTML = `Пригласить <b>${esc(btn.dataset.playFriend)}</b> — игроку сразу придёт уведомление справа снизу:`;
+              if (st) { st.textContent = ''; st.style.color = 'var(--muted)'; }
+              modal.classList.add('show');
+            };
+          });
+          listEl.querySelectorAll('[data-remove]').forEach(btn => {
+            btn.onclick = async () => {
+              await PortalFriends.respond(btn.dataset.remove, false);
+              renderFriends();
+            };
+          });
+        }
+      }
+
+      async function doSearch(showAll) {
+        const input = document.getElementById('friendSearchInput');
+        const resEl = document.getElementById('friendSearchResults');
+        const msgEl = document.getElementById('friendMsg');
+        if (!input || !resEl || !window.PortalFriends) return;
+        const q = showAll ? '' : input.value.trim();
+        if (!showAll && !q) { resEl.innerHTML = ''; msgEl.textContent = ''; return; }
+        msgEl.style.color = 'var(--muted)';
+        msgEl.textContent = 'Поиск игроков...';
+        const res = PortalFriends.searchDetailed
+          ? await PortalFriends.searchDetailed(q)
+          : { users: await PortalFriends.findByNickname(q), error: null };
+        if (res.error) {
+          msgEl.style.color = '#f87171';
+          msgEl.textContent = res.error;
+          resEl.innerHTML = '';
+          return;
+        }
+        const users = res.users || [];
+        const me = window.PortalCore ? PortalCore.load() : {};
+        const filtered = users.filter(u => u.id !== me.uid);
+        if (!filtered.length) {
+          if (users.length > 0 && me.uid && users.some(u => u.id === me.uid)) {
+            msgEl.style.color = '#f59e0b';
+            msgEl.textContent = 'Найден только ваш собственный аккаунт.';
+          } else if (res.total === 0) {
+            msgEl.style.color = '#f87171';
+            msgEl.textContent = 'В базе Supabase пока нет ни одного профиля (проверьте таблицу profiles и SQL-триггер).';
+          } else {
+            msgEl.style.color = 'var(--muted)';
+            msgEl.textContent = `Игроки с таким ником не найдены (всего в базе профилей: ${res.total ?? 0}).`;
+          }
+          resEl.innerHTML = '';
+          return;
+        }
+        const rel = await PortalFriends.getAll();
+        const friendIds = new Set((rel.friends || []).map(x => x.id));
+        const outIds = new Set((rel.outgoing || []).map(x => x.id));
+        const incMap = new Map((rel.incoming || []).map(x => [x.id, x.friendshipId]));
+
+        msgEl.style.color = '#22c55e';
+        msgEl.textContent = showAll ? `Игроки на портале: ${filtered.length}` : `Найдено игроков: ${filtered.length}`;
+        resEl.innerHTML = filtered.map(u => {
+          let actHtml = `<button class="f-btn" type="button" data-add-id="${esc(u.id)}" data-add-name="${esc(u.username)}">+ В друзья</button>`;
+          if (friendIds.has(u.id)) {
+            actHtml = `<button class="f-btn sec" type="button" disabled>✓ В друзьях</button>`;
+          } else if (outIds.has(u.id)) {
+            actHtml = `<button class="f-btn sec" type="button" disabled>⏳ Отправлено</button>`;
+          } else if (incMap.has(u.id)) {
+            actHtml = `<button class="f-btn" type="button" data-quick-accept="${esc(incMap.get(u.id))}">Принять</button>`;
+          }
+          return `
+          <div class="f-row">
+            <div class="f-info">
+              <div class="f-av">${esc((u.username || 'И').charAt(0).toUpperCase())}</div>
+              <div>
+                <div class="f-name">${esc(u.username)}</div>
+                <div class="f-meta">Уровень ${u.level || 1}</div>
+              </div>
+            </div>
+            <div class="f-acts">${actHtml}</div>
+          </div>`;
+        }).join('');
+        resEl.querySelectorAll('[data-add-id]').forEach(btn => {
+          btn.onclick = async () => {
+            btn.disabled = true;
+            btn.textContent = '...';
+            const res = await PortalFriends.sendRequest(btn.dataset.addId, btn.dataset.addName);
+            msgEl.style.color = res.ok ? '#22c55e' : '#f87171';
+            msgEl.textContent = res.msg;
+            btn.textContent = res.ok ? '⏳ Отправлено' : 'Уже есть';
+            btn.className = 'f-btn sec';
+          };
+        });
+        resEl.querySelectorAll('[data-quick-accept]').forEach(btn => {
+          btn.onclick = async () => {
+            await PortalFriends.respond(btn.dataset.quickAccept, true);
+            btn.disabled = true;
+            btn.textContent = '✓ В друзьях';
+            btn.className = 'f-btn sec';
+            renderFriends();
+          };
+        });
+      }
+
+      function boot() {
+        const sBtn = document.getElementById('friendSearchBtn');
+        const allBtn = document.getElementById('friendShowAllBtn');
+        const sInp = document.getElementById('friendSearchInput');
+        const rBtn = document.getElementById('friendsRefreshBtn');
+        if (sBtn) sBtn.onclick = () => doSearch(false);
+        if (allBtn) allBtn.onclick = () => doSearch(true);
+        if (sInp) sInp.addEventListener('keydown', e => { if (e.key === 'Enter') doSearch(false); });
+        if (rBtn) rBtn.onclick = renderFriends;
+        if (window.PortalCore && PortalCore.initCloudSession) {
+          PortalCore.initCloudSession().then(() => renderFriends());
+        } else {
+          renderFriends();
+        }
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', boot, { once: true });
+      } else {
+        boot();
+      }
+    })();
+  </script>
+
+
+  <!-- Модальное окно приглашения друга в игру -->
+  <div class="modal-bg" id="inviteGameModal" style="z-index:9999;">
+    <div class="modal-panel" style="max-width:380px;">
+      <div class="modal-head">
+        <h2>🎮 Пригласить в игру</h2>
+        <button class="modal-close" id="closeInviteModal" type="button">✕</button>
+      </div>
+      <div id="inviteTargetLabel" style="font-size:13.5px;color:var(--muted);margin-bottom:14px;">
+        Выберите игру — другу сразу придёт уведомление справа снизу:
+      </div>
+      <div style="display:flex;flex-direction:column;gap:9px;">
+        <button type="button" class="f-btn" data-inv-game="racing" data-inv-title="Апекс Хайвей" data-inv-url="games/racing/index.html" style="padding:12px;text-align:left;font-size:14px;">🏎️ Апекс Хайвей (Гонки 1 на 1)</button>
+        <button type="button" class="f-btn" data-inv-game="basketball" data-inv-title="Попади мячом" data-inv-url="games/basketball/index.html" style="padding:12px;text-align:left;font-size:14px;">🏀 Попади мячом (Баскетбол)</button>
+        <button type="button" class="f-btn" data-inv-game="simulator" data-inv-title="Зелёный Барон" data-inv-url="games/game5/index.html" style="padding:12px;text-align:left;font-size:14px;">🌲 Зелёный Барон (Совместно)</button>
+      </div>
+      <div id="inviteSendStatus" style="font-size:12.5px;color:var(--muted);margin-top:12px;min-height:18px;text-align:center;"></div>
+    </div>
+  </div>
+
+  <script>
+    (function initInvitePicker() {
+      const modal = document.getElementById('inviteGameModal');
+      const closeBtn = document.getElementById('closeInviteModal');
+      const st = document.getElementById('inviteSendStatus');
+      if (!modal) return;
+      if (closeBtn) closeBtn.onclick = () => modal.classList.remove('show');
+      modal.addEventListener('click', e => { if (e.target === modal) modal.classList.remove('show'); });
+      modal.querySelectorAll('[data-inv-game]').forEach(btn => {
+        btn.onclick = async () => {
+          const tgt = window.__pendingInviteTarget;
+          if (!tgt) return;
+          const code = String(Math.floor(1000 + Math.random() * 9000));
+          const gameId = btn.dataset.invGame;
+          const gameTitle = btn.dataset.invTitle;
+          const gameUrl = btn.dataset.invUrl;
+          if (st) { st.style.color = '#fbbf24'; st.textContent = `Отправляем приглашение игроку ${tgt.name}...`; }
+          if (window.PortalCore && PortalCore.sendGameInvite) {
+            await PortalCore.sendGameInvite(tgt.id, tgt.name, gameId, gameTitle, gameUrl, code);
+          }
+          if (st) { st.style.color = '#22c55e'; st.textContent = `Приглашение отправлено! Входим в комнату #${code}...`; }
+          setTimeout(() => {
+            location.href = `${gameUrl}?room=${code}`;
+          }, 450);
+        };
+      });
+    })();
+  </script>
+
+</body>
+</html>
