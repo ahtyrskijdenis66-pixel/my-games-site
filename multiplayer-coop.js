@@ -13,12 +13,20 @@
 
   function getMyName() {
     try {
-      const raw = localStorage.getItem('arcade_hub_profile_v2');
-      if (raw) {
-        const p = JSON.parse(raw);
-        if (p && p.name) return p.name;
+      if (window.PortalCore && typeof PortalCore.load === 'function') {
+        const p = PortalCore.load();
+        if (p && p.name && p.name !== 'Гость') return p.name;
       }
     } catch (e) {}
+    for (const key of ['portal_profile_v2', 'arcade_hub_profile_v2']) {
+      try {
+        const raw = localStorage.getItem(key);
+        if (raw) {
+          const p = JSON.parse(raw);
+          if (p && p.name && p.name.trim()) return p.name.trim();
+        }
+      } catch (e) {}
+    }
     return 'Игрок';
   }
 
@@ -27,12 +35,16 @@
       if (window.AvatarBuilder && typeof AvatarBuilder.getSavedAvatar === 'function') {
         return AvatarBuilder.getSavedAvatar();
       }
-      const raw = localStorage.getItem('arcade_hub_profile_v2');
-      if (raw) {
-        const p = JSON.parse(raw);
-        if (p && p.avatar && typeof p.avatar === 'object') return p.avatar;
-      }
     } catch (e) {}
+    for (const key of ['portal_profile_v2', 'arcade_hub_profile_v2']) {
+      try {
+        const raw = localStorage.getItem(key);
+        if (raw) {
+          const p = JSON.parse(raw);
+          if (p && p.avatar && typeof p.avatar === 'object') return p.avatar;
+        }
+      } catch (e) {}
+    }
     return null;
   }
 
@@ -81,7 +93,7 @@
     const tex = new THREE.CanvasTexture(c);
     const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
     const spr = new THREE.Sprite(mat);
-    spr.scale.set(2.4, 0.6, 1);
+    spr.scale.set(3.2, 0.82, 1);
     spr.renderOrder = 999;
     return spr;
   }
@@ -101,6 +113,7 @@
           ring.rotation.x = -Math.PI / 2;
           ring.position.y = 0.03;
           av.group.add(ring);
+          av.group.scale.set(1.55, 1.48, 1.55);
           av.group.userData.__ahRig = av;
           return av.group;
         }
@@ -272,7 +285,8 @@
       if (!mesh) return null;
       const lbl = createNameSprite(peer.name);
       if (lbl) {
-        lbl.position.set(0, br.labelHeight || 2.4, 0);
+        lbl.position.set(0, (br.labelHeight || 2.4) + 0.55, 0);
+        lbl.name = '__ahNameLabel';
         mesh.add(lbl);
       }
       mesh.position.set(peer.targetX, peer.targetY, peer.targetZ);
@@ -456,7 +470,20 @@
           };
           peers.set(payload.tabId, peer);
         } else {
-          peer.name = payload.name || peer.name;
+          if (payload.name && payload.name !== peer.name) {
+            peer.name = payload.name;
+            if (peer.mesh) {
+              const oldLbl = peer.mesh.getObjectByName('__ahNameLabel');
+              if (oldLbl) peer.mesh.remove(oldLbl);
+              const newLbl = createNameSprite(peer.name);
+              if (newLbl) {
+                const br2 = window.__AH_COOP_BRIDGE__;
+                newLbl.position.set(0, ((br2 && br2.labelHeight) || 2.4) + 0.55, 0);
+                newLbl.name = '__ahNameLabel';
+                peer.mesh.add(newLbl);
+              }
+            }
+          }
           if (payload.avatar && !peer.avatar) {
             peer.avatar = payload.avatar;
             if (peer.mesh && peer.mesh.parent) {
@@ -489,6 +516,7 @@
             const st = (br && typeof br.getState === 'function')
               ? br.getState()
               : { x: 0, y: 0, z: 0, rotY: 0, scoreText: '0', scoreNum: 0 };
+            const _mn = getMyName(); const _mnEl = document.getElementById('ahMeName'); if (_mnEl) _mnEl.textContent = _mn;
             document.getElementById('ahMeScore').textContent = st.scoreText || '0';
             if (channel) {
               const payload = {

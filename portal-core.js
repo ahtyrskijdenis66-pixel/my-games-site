@@ -73,13 +73,30 @@
 
   function xpNeeded(lvl) { return Math.floor(100 * Math.pow(1.25, lvl - 1)); }
 
+  function createFreshProfile(overrides) {
+    const td = todayStr();
+    return Object.assign({
+      uid: null, email: null, isGuest: true, name: 'Гость',
+      xp: 0, level: 1, tokens: 0, streak: 0,
+      lastDay: td, questDate: td, quests: pickDailyQuests(td),
+      scores: {}, playtime: {}, achievements: {}, avatar: null,
+      _scoresResetV2: true
+    }, overrides || {});
+  }
+
+  function clearLocalProgress() {
+    try {
+      localStorage.removeItem('portal_local_scores_v1');
+      localStorage.removeItem(LOCAL_SCORES_KEY);
+      localStorage.removeItem(LOCAL_PLAYS_KEY);
+      localStorage.removeItem('arcade_hub_skin_photo_v1');
+      localStorage.removeItem('portal_avatar_v1');
+    } catch (e) {}
+  }
+
   function load() {
     const td = todayStr();
-    let p = {
-      uid: null, email: null, isGuest: true, name: 'Гость',
-      xp: 0, level: 1, tokens: 50, streak: 1,
-      lastDay: td, questDate: td, quests: pickDailyQuests(td), scores: {}, playtime: {}, achievements: {}, avatar: null
-    };
+    let p = createFreshProfile();
     try {
       const raw = localStorage.getItem(PROFILE_KEY);
       if (raw) {
@@ -134,29 +151,58 @@
       const { data } = await sb.auth.getSession();
       if (data && data.session && data.session.user) {
         const user = data.session.user;
-        const p = load();
-        p.uid = user.id; p.email = user.email; p.isGuest = false;
+        const localP = load();
+        const sameAccount = (!localP.isGuest && localP.uid === user.id);
+        let p;
+        if (!sameAccount) {
+          clearLocalProgress();
+          p = createFreshProfile({
+            uid: user.id,
+            email: user.email,
+            isGuest: false,
+            name: (user.user_metadata && user.user_metadata.username) || (user.email ? user.email.split('@')[0] : 'Игрок')
+          });
+        } else {
+          p = localP;
+          p.uid = user.id;
+          p.email = user.email;
+          p.isGuest = false;
+        }
+
         const { data: prof } = await sb.from('profiles').select('*').eq('id', user.id).maybeSingle();
         if (prof) {
           p.name = prof.username || p.name;
-          p.level = Math.max(p.level, prof.level || 1);
-          p.xp = Math.max(p.xp, prof.xp || 0);
-          p.tokens = Math.max(p.tokens, prof.tokens || 50);
-          p.streak = Math.max(p.streak, prof.streak || 1);
-          if (prof.playtime && typeof prof.playtime === 'object') {
-            p.playtime = p.playtime || {};
-            for (const k in prof.playtime) p.playtime[k] = Math.max(p.playtime[k] || 0, prof.playtime[k] || 0);
-          }
-          if (prof.achievements && typeof prof.achievements === 'object') {
-            p.achievements = Object.assign({}, prof.achievements, p.achievements || {});
-          }
-          if (prof.avatar && typeof prof.avatar === 'object' && Object.keys(prof.avatar).length > 0 && !p.avatar) {
-            p.avatar = prof.avatar;
+          if (sameAccount) {
+            p.level = Math.max(p.level || 1, prof.level || 1);
+            p.xp = Math.max(p.xp || 0, prof.xp || 0);
+            p.tokens = Math.max(p.tokens || 0, prof.tokens || 0);
+            p.streak = Math.max(p.streak || 0, prof.streak || 0);
+            if (prof.playtime && typeof prof.playtime === 'object') {
+              p.playtime = p.playtime || {};
+              for (const k in prof.playtime) p.playtime[k] = Math.max(p.playtime[k] || 0, prof.playtime[k] || 0);
+            }
+            if (prof.achievements && typeof prof.achievements === 'object') {
+              p.achievements = Object.assign({}, prof.achievements, p.achievements || {});
+            }
+            if (prof.avatar && typeof prof.avatar === 'object' && Object.keys(prof.avatar).length > 0 && !p.avatar) {
+              p.avatar = prof.avatar;
+            }
+          } else {
+            // Новый вход в другой аккаунт — загружаем ТОЛЬКО его собственные данные из облака (с нуля, если новый)
+            p.level = prof.level || 1;
+            p.xp = prof.xp || 0;
+            p.tokens = prof.tokens || 0;
+            p.streak = prof.streak || 0;
+            p.playtime = (prof.playtime && typeof prof.playtime === 'object') ? Object.assign({}, prof.playtime) : {};
+            p.achievements = (prof.achievements && typeof prof.achievements === 'object') ? Object.assign({}, prof.achievements) : {};
+            p.avatar = (prof.avatar && typeof prof.avatar === 'object' && Object.keys(prof.avatar).length > 0) ? prof.avatar : null;
+            p.scores = {};
           }
         } else {
           p.name = (user.user_metadata && user.user_metadata.username) || (user.email ? user.email.split('@')[0] : p.name);
           save(p);
           await syncToCloud();
+          startInviteListener();
           return p;
         }
         save(p);
@@ -192,10 +238,16 @@
         });
         if (error) return { error: error.message };
         if (data.user) {
-          const p = load();
-          p.uid = data.user.id; p.email = cleanEmail; p.name = cleanName; p.isGuest = false;
+          clearLocalProgress();
+          const p = createFreshProfile({
+            uid: data.user.id,
+            email: cleanEmail,
+            name: cleanName,
+            isGuest: false
+          });
           save(p);
           await syncToCloud();
+          startInviteListener();
         }
         return { ok: true, mode: 'cloud', needConfirm: !data.session };
       } catch (e) {
@@ -239,8 +291,8 @@
   async function logout() {
     const sb = getSupabase();
     if (sb) { try { await sb.auth.signOut(); } catch (e) {} }
-    const p = load();
-    p.uid = null; p.email = null; p.name = 'Гость'; p.isGuest = true;
+    clearLocalProgress();
+    const p = createFreshProfile();
     save(p);
     return p;
   }
