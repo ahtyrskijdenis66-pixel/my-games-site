@@ -8,7 +8,7 @@
   const KEY_CODES = {
     ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40,
     KeyA: 65, KeyW: 87, KeyD: 68, KeyS: 83, KeyE: 69,
-    Space: 32, ShiftLeft: 16
+    Space: 32, ShiftLeft: 16, Escape: 27
   };
 
   function dispatchKey(type, key, code) {
@@ -74,6 +74,73 @@
       display: flex;
       gap: 6px;
     }
+    
+    .ah-mini-btn.active {
+      background: rgba(245, 158, 11, 0.85);
+      border-color: #fbbf24;
+      color: #0b0e14;
+    }
+    #ahGameMenuModal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 999998;
+      background: rgba(5, 8, 15, 0.78);
+      backdrop-filter: blur(6px);
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+    #ahGameMenuModal.show { display: flex; }
+    .ah-gm-card {
+      width: 100%;
+      max-width: 310px;
+      background: #131926;
+      border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 16px;
+      padding: 16px;
+      color: #f8fafc;
+      box-shadow: 0 12px 36px rgba(0,0,0,0.65);
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .ah-gm-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 4px;
+    }
+    .ah-gm-head h3 { margin: 0; font-size: 15px; font-weight: 800; }
+    .ah-gm-x { background: none; border: none; color: #94a3b8; font-size: 18px; cursor: pointer; padding: 2px 6px; }
+    .ah-gm-btn {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.12);
+      background: rgba(255,255,255,0.06);
+      color: #f8fafc;
+      font-weight: 700;
+      font-size: 13.5px;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+    .ah-gm-btn.primary {
+      background: #f59e0b;
+      color: #0b0e14;
+      border-color: #fbbf24;
+      font-weight: 800;
+    }
+    .ah-gm-btn.danger {
+      background: rgba(239, 68, 68, 0.16);
+      color: #fca5a5;
+      border-color: rgba(239, 68, 68, 0.35);
+    }
+
     .ah-mini-btn {
       width: 34px;
       height: 34px;
@@ -250,10 +317,14 @@
   `;
   document.head.appendChild(style);
 
+  function isFullscreenNow() {
+    return !!(document.fullscreenElement || document.webkitFullscreenElement);
+  }
+
   async function enterLandscape() {
     try {
       const el = document.documentElement;
-      if (!document.fullscreenElement) {
+      if (!isFullscreenNow()) {
         if (el.requestFullscreen) await el.requestFullscreen();
         else if (el.webkitRequestFullscreen) await el.webkitRequestFullscreen();
       }
@@ -263,6 +334,28 @@
         await screen.orientation.lock('landscape');
       }
     } catch (e) {}
+  }
+
+  async function exitFullscreenMode() {
+    try {
+      if (isFullscreenNow()) {
+        if (document.exitFullscreen) await document.exitFullscreen();
+        else if (document.webkitExitFullscreen) await document.webkitExitFullscreen();
+      }
+    } catch (e) {}
+    try {
+      if (screen.orientation && screen.orientation.unlock) {
+        screen.orientation.unlock();
+      }
+    } catch (e) {}
+  }
+
+  async function toggleFullscreen() {
+    if (isFullscreenNow()) {
+      await exitFullscreenMode();
+    } else {
+      await enterLandscape();
+    }
   }
 
   // Строго разделённые ID касаний: джойстик (левая половина) и камера (правая половина) никогда не пересекаются
@@ -458,12 +551,31 @@
 
     const tools = document.createElement('div');
     tools.id = 'ahMiniTools';
+
+    const menuBtn = document.createElement('button');
+    menuBtn.className = 'ah-mini-btn';
+    menuBtn.type = 'button';
+    menuBtn.title = 'Меню и пауза';
+    menuBtn.textContent = '☰';
+    tools.appendChild(menuBtn);
+
     const fsBtn = document.createElement('button');
     fsBtn.className = 'ah-mini-btn';
     fsBtn.type = 'button';
+    fsBtn.title = 'Весь экран (вкл/выкл)';
     fsBtn.textContent = '⛶';
-    fsBtn.onclick = () => enterLandscape();
+    fsBtn.onclick = () => toggleFullscreen();
     tools.appendChild(fsBtn);
+
+    const syncFsIcon = () => {
+      const on = isFullscreenNow();
+      fsBtn.classList.toggle('active', on);
+      fsBtn.textContent = on ? '⤡' : '⛶';
+      const mFs = document.getElementById('ahGmFsBtn');
+      if (mFs) mFs.textContent = on ? '⤡ Выйти из полного экрана' : '⛶ На весь экран (горизонтально)';
+    };
+    document.addEventListener('fullscreenchange', syncFsIcon);
+    document.addEventListener('webkitfullscreenchange', syncFsIcon);
 
     const path = location.pathname.toLowerCase();
     let pad = null;
@@ -542,6 +654,57 @@
       tools.appendChild(toggleBtn);
       document.body.appendChild(pad);
     }
+
+    // Мобильное меню внутри игры (Пауза/Esc, Весь экран, Кнопки, Выйти на сайт)
+    const gm = document.createElement('div');
+    gm.id = 'ahGameMenuModal';
+    gm.innerHTML = `
+      <div class="ah-gm-card">
+        <div class="ah-gm-head">
+          <h3>☰ Меню игры</h3>
+          <button type="button" class="ah-gm-x" id="ahGmClose">✕</button>
+        </div>
+        <button type="button" class="ah-gm-btn primary" id="ahGmPause">⏸ Пауза / Меню игры (Esc)</button>
+        <button type="button" class="ah-gm-btn" id="ahGmFsBtn">⛶ На весь экран (горизонтально)</button>
+        ${pad ? '<button type="button" class="ah-gm-btn" id="ahGmPadBtn">🎮 Скрыть / показать джойстик</button>' : ''}
+        <button type="button" class="ah-gm-btn danger" id="ahGmExit">⬅ Выйти на сайт</button>
+      </div>
+    `;
+    document.body.appendChild(gm);
+
+    menuBtn.onclick = () => { syncFsIcon(); gm.classList.toggle('show'); };
+    document.getElementById('ahGmClose').onclick = () => gm.classList.remove('show');
+    gm.addEventListener('click', (e) => { if (e.target === gm) gm.classList.remove('show'); });
+
+    document.getElementById('ahGmPause').onclick = () => {
+      gm.classList.remove('show');
+      if (typeof window.openPauseMenu === 'function') {
+        try { window.openPauseMenu(); return; } catch (e) {}
+      }
+      dispatchKey('keydown', 'Escape', 'Escape');
+      setTimeout(() => dispatchKey('keyup', 'Escape', 'Escape'), 60);
+    };
+
+    document.getElementById('ahGmFsBtn').onclick = async () => {
+      await toggleFullscreen();
+      syncFsIcon();
+    };
+
+    const gmPadBtn = document.getElementById('ahGmPadBtn');
+    if (gmPadBtn && pad) {
+      gmPadBtn.onclick = () => {
+        pad.classList.toggle('hidden');
+        gm.classList.remove('show');
+      };
+    }
+
+    document.getElementById('ahGmExit').onclick = () => {
+      try {
+        const ret = new URLSearchParams(location.search).get('return');
+        if (ret) { location.href = decodeURIComponent(ret); return; }
+      } catch (e) {}
+      location.href = '../../index.html';
+    };
 
     document.body.appendChild(tools);
   }
